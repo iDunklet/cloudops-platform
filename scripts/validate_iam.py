@@ -7,7 +7,6 @@ IAM_DIRECTORY = Path("infrastructure/iam")
 
 
 def as_list(value):
-    """IAM allows Action and Resource to be strings or lists."""
     if isinstance(value, str):
         return [value]
     if isinstance(value, list):
@@ -34,6 +33,24 @@ def validate_policy(file_path):
     if not isinstance(statements, list) or not statements:
         return ["Policy must contain at least one Statement"]
 
+    filename = file_path.name
+
+    # Only environment-specific permissions files receive SEC004.
+    # Shared trust policies are checked separately by the basic rules.
+    if filename.endswith("-permissions.json"):
+        if "-dev-" in filename:
+            expected_environment = "dev"
+            forbidden_environment = "prod"
+        elif "-prod-" in filename:
+            expected_environment = "prod"
+            forbidden_environment = "dev"
+        else:
+            expected_environment = None
+            forbidden_environment = None
+    else:
+        expected_environment = None
+        forbidden_environment = None
+
     for index, statement in enumerate(statements, start=1):
         if not isinstance(statement, dict):
             errors.append(f"Statement {index}: must be an object")
@@ -45,19 +62,16 @@ def validate_policy(file_path):
         actions = as_list(statement.get("Action", []))
         resources = as_list(statement.get("Resource", []))
 
-        # SEC001: Unrestricted AWS actions
         if "*" in actions:
             errors.append(
                 f"SEC001 - Statement {index}: Action '*' is forbidden"
             )
 
-        # SEC002: Unrestricted resources
         if "*" in resources:
             errors.append(
                 f"SEC002 - Statement {index}: Resource '*' is forbidden"
             )
 
-        # SEC003: Wildcard iam:PassRole permissions
         if "iam:PassRole" in actions:
             for resource in resources:
                 if not isinstance(resource, str):
@@ -68,6 +82,30 @@ def validate_policy(file_path):
                     errors.append(
                         f"SEC003 - Statement {index}: "
                         "PassRole must target a specific role ARN"
+                    )
+
+        # SEC004: Environment isolation
+        if expected_environment:
+            for resource in resources:
+                if not isinstance(resource, str):
+                    continue
+
+                if forbidden_environment == "prod":
+                    forbidden_markers = (
+                        "CloudOpsTasks-prod",
+                        "CloudOps-CfnExecution-prod",
+                    )
+                else:
+                    forbidden_markers = (
+                        "CloudOpsTasks-dev",
+                        "CloudOps-CfnExecution-dev",
+                    )
+
+                if any(marker in resource for marker in forbidden_markers):
+                    errors.append(
+                        f"SEC004 - Statement {index}: "
+                        f"{expected_environment} policy references "
+                        f"{forbidden_environment} resource: {resource}"
                     )
 
     return errors

@@ -32,3 +32,9 @@ jobs:
 
       - name: Validate IAM policies
         run: python scripts/validate_iam.py
+      
+      - name: Run IAM security unit tests
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
+
+

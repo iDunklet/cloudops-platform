@@ -53,9 +53,7 @@ class TestIAMValidation(unittest.TestCase):
             {
                 "Effect": "Allow",
                 "Action": "iam:PassRole",
-                "Resource": (
-                    "arn:aws:iam::123456789012:role/*"
-                ),
+                "Resource": "arn:aws:iam::123456789012:role/*",
             },
         )
         self.assertTrue(any("SEC003" in error for error in errors))
@@ -87,6 +85,61 @@ class TestIAMValidation(unittest.TestCase):
             },
         )
         self.assertTrue(any("SEC004" in error for error in errors))
+
+    def test_valid_dev_cloudformation_stack(self):
+        errors = self.check_policy(
+            "github-dev-deployment-permissions.json",
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "cloudformation:CreateStack",
+                    "cloudformation:UpdateStack",
+                    "cloudformation:DescribeStacks",
+                ],
+                "Resource": (
+                    "arn:aws:cloudformation:eu-north-1:"
+                    "123456789012:stack/CloudOps-dev/*"
+                ),
+            },
+        )
+        self.assertEqual(errors, [])
+
+    def test_dev_cannot_manage_another_stack(self):
+        errors = self.check_policy(
+            "github-dev-deployment-permissions.json",
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "cloudformation:CreateStack",
+                    "cloudformation:UpdateStack",
+                    "cloudformation:DescribeStacks",
+                ],
+                "Resource": (
+                    "arn:aws:cloudformation:eu-north-1:"
+                    "123456789012:stack/AnotherProject/*"
+                ),
+            },
+        )
+        self.assertTrue(any("SEC005" in error for error in errors))
+
+    def test_dev_cannot_add_delete_stack(self):
+        errors = self.check_policy(
+            "github-dev-deployment-permissions.json",
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "cloudformation:CreateStack",
+                    "cloudformation:UpdateStack",
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:DeleteStack",
+                ],
+                "Resource": (
+                    "arn:aws:cloudformation:eu-north-1:"
+                    "123456789012:stack/CloudOps-dev/*"
+                ),
+            },
+        )
+        self.assertTrue(any("SEC005" in error for error in errors))
 
 
 if __name__ == "__main__":

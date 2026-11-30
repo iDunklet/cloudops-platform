@@ -5,6 +5,25 @@ from pathlib import Path
 
 IAM_DIRECTORY = Path("infrastructure/iam")
 
+AWS_REGION = "eu-north-1"
+AWS_ACCOUNT_ID = "123456789012"
+
+EXPECTED_STACK_ARNS = {
+    "github-dev-deployment-permissions.json": (
+        f"arn:aws:cloudformation:{AWS_REGION}:"
+        f"{AWS_ACCOUNT_ID}:stack/CloudOps-dev/*"
+    ),
+    "github-prod-deployment-permissions.json": (
+        f"arn:aws:cloudformation:{AWS_REGION}:"
+        f"{AWS_ACCOUNT_ID}:stack/CloudOps-prod/*"
+    ),
+}
+
+STACK_ACTIONS = {
+    "cloudformation:CreateStack",
+    "cloudformation:UpdateStack",
+    "cloudformation:DescribeStacks",
+}
 
 def as_list(value):
     if isinstance(value, str):
@@ -106,6 +125,29 @@ def validate_policy(file_path):
                         f"SEC004 - Statement {index}: "
                         f"{expected_environment} policy references "
                         f"{forbidden_environment} resource: {resource}"
+                    )
+        # SEC005: Exact CloudFormation stack permissions
+        if filename in EXPECTED_STACK_ARNS:
+            expected_arn = EXPECTED_STACK_ARNS[filename]
+
+            stack_actions = {
+                action
+                for action in actions
+                if isinstance(action, str)
+                and action.lower().startswith("cloudformation:")
+            }
+
+            if stack_actions:
+                if stack_actions != STACK_ACTIONS:
+                    errors.append(
+                        f"SEC005 - Statement {index}: "
+                        "Unexpected CloudFormation actions"
+                    )
+
+                if resources != [expected_arn]:
+                    errors.append(
+                        f"SEC005 - Statement {index}: "
+                        f"Expected stack ARN {expected_arn}"
                     )
 
     return errors

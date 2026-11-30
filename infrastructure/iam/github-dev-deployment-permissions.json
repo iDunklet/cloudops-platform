@@ -1,8 +1,19 @@
+
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "PassProdExecutionRole",
+      "Sid": "ManageDevCloudFormationStack",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack",
+        "cloudformation:UpdateStack",
+        "cloudformation:DescribeStacks"
+      ],
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*"
+    },
+    {
+      "Sid": "PassDevExecutionRole",
       "Effect": "Allow",
       "Action": "iam:PassRole",
       "Resource": "arn:aws:iam::123456789012:role/CloudOps-CfnExecution-dev",

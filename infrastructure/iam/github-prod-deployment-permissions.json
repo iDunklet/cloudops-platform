@@ -1,6 +1,17 @@
+
 {
   "Version": "2012-10-17",
   "Statement": [
+    {
+      "Sid": "ManageProdCloudFormationStack",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack",
+        "cloudformation:UpdateStack",
+        "cloudformation:DescribeStacks"
+      ],
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-prod/*"
+    },
     {
       "Sid": "PassProdExecutionRole",
       "Effect": "Allow",

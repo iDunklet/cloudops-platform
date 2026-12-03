@@ -138,10 +138,11 @@ def validate_policy(file_path):
             }
 
             if stack_actions:
-                if stack_actions != STACK_ACTIONS:
+                if set(actions) != STACK_ACTIONS:
                     errors.append(
                         f"SEC005 - Statement {index}: "
-                        "Unexpected CloudFormation actions"
+                        f"Unexpected or missing actions in "
+                        f"CloudFormation permission statement"
                     )
 
                 if resources != [expected_arn]:

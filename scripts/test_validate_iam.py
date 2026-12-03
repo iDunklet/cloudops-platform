@@ -9,6 +9,28 @@ from validate_iam import validate_policy
 
 class TestIAMValidation(unittest.TestCase):
 
+    def test_dev_cannot_mix_cloudformation_with_extra_actions(self):
+        errors = self.check_policy(
+            "github-dev-deployment-permissions.json",
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "cloudformation:CreateStack",
+                    "cloudformation:UpdateStack",
+                    "cloudformation:DescribeStacks",
+                    "s3:DeleteBucket",
+                ],
+                "Resource": (
+                    "arn:aws:cloudformation:eu-north-1:"
+                    "123456789012:stack/CloudOps-dev/*"
+                ),
+            },
+        )
+
+        self.assertTrue(
+            any("SEC005" in error for error in errors)
+        )
+
     def check_policy(self, filename, statement):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / filename

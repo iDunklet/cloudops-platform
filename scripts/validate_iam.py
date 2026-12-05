@@ -25,6 +25,7 @@ STACK_ACTIONS = {
     "cloudformation:DescribeStacks",
 }
 
+
 def as_list(value):
     if isinstance(value, str):
         return [value]
@@ -70,6 +71,9 @@ def validate_policy(file_path):
         expected_environment = None
         forbidden_environment = None
 
+    # Track CloudFormation permissions across all statements.
+    found_stack_permissions = False
+
     for index, statement in enumerate(statements, start=1):
         if not isinstance(statement, dict):
             errors.append(f"Statement {index}: must be an object")
@@ -81,16 +85,19 @@ def validate_policy(file_path):
         actions = as_list(statement.get("Action", []))
         resources = as_list(statement.get("Resource", []))
 
+        # SEC001: Reject unrestricted actions.
         if "*" in actions:
             errors.append(
                 f"SEC001 - Statement {index}: Action '*' is forbidden"
             )
 
+        # SEC002: Reject unrestricted resources.
         if "*" in resources:
             errors.append(
                 f"SEC002 - Statement {index}: Resource '*' is forbidden"
             )
 
+        # SEC003: Restrict iam:PassRole to specific role ARNs.
         if "iam:PassRole" in actions:
             for resource in resources:
                 if not isinstance(resource, str):
@@ -103,7 +110,7 @@ def validate_policy(file_path):
                         "PassRole must target a specific role ARN"
                     )
 
-        # SEC004: Environment isolation
+        # SEC004: Environment isolation.
         if expected_environment:
             for resource in resources:
                 if not isinstance(resource, str):
@@ -126,7 +133,8 @@ def validate_policy(file_path):
                         f"{expected_environment} policy references "
                         f"{forbidden_environment} resource: {resource}"
                     )
-        # SEC005: Exact CloudFormation stack permissions
+
+        # SEC005: Exact CloudFormation stack permissions.
         if filename in EXPECTED_STACK_ARNS:
             expected_arn = EXPECTED_STACK_ARNS[filename]
 
@@ -138,11 +146,13 @@ def validate_policy(file_path):
             }
 
             if stack_actions:
+                found_stack_permissions = True
+
                 if set(actions) != STACK_ACTIONS:
                     errors.append(
                         f"SEC005 - Statement {index}: "
-                        f"Unexpected or missing actions in "
-                        f"CloudFormation permission statement"
+                        "Unexpected or missing actions in "
+                        "CloudFormation permission statement"
                     )
 
                 if resources != [expected_arn]:
@@ -150,6 +160,12 @@ def validate_policy(file_path):
                         f"SEC005 - Statement {index}: "
                         f"Expected stack ARN {expected_arn}"
                     )
+
+    # SEC005: Require CloudFormation permissions in deployment policies.
+    if filename in EXPECTED_STACK_ARNS and not found_stack_permissions:
+        errors.append(
+            "SEC005 - Missing required CloudFormation stack permissions"
+        )
 
     return errors
 

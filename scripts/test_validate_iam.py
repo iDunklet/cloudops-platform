@@ -9,6 +9,18 @@ from validate_iam import validate_policy
 
 class TestIAMValidation(unittest.TestCase):
 
+    def check_policy(self, filename, statement):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / filename
+            path.write_text(
+                json.dumps({
+                    "Version": "2012-10-17",
+                    "Statement": [statement],
+                }),
+                encoding="utf-8",
+            )
+            return validate_policy(path)
+
     def test_dev_cannot_mix_cloudformation_with_extra_actions(self):
         errors = self.check_policy(
             "github-dev-deployment-permissions.json",
@@ -31,19 +43,7 @@ class TestIAMValidation(unittest.TestCase):
             any("SEC005" in error for error in errors)
         )
 
-    def check_policy(self, filename, statement):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / filename
-            path.write_text(
-                json.dumps({
-                    "Version": "2012-10-17",
-                    "Statement": [statement],
-                }),
-                encoding="utf-8",
-            )
-            return validate_policy(path)
-
-    def test_valid_dev_passrole(self):
+    def test_dev_requires_cloudformation_permissions(self):
         errors = self.check_policy(
             "github-dev-deployment-permissions.json",
             {
@@ -55,7 +55,48 @@ class TestIAMValidation(unittest.TestCase):
                 ),
             },
         )
-        self.assertEqual(errors, [])
+
+        self.assertTrue(
+            any("SEC005" in error for error in errors)
+        )
+
+    def test_valid_dev_passrole(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "github-dev-deployment-permissions.json"
+
+            policy = {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": [
+                            "cloudformation:CreateStack",
+                            "cloudformation:UpdateStack",
+                            "cloudformation:DescribeStacks",
+                        ],
+                        "Resource": (
+                            "arn:aws:cloudformation:eu-north-1:"
+                            "123456789012:stack/CloudOps-dev/*"
+                        ),
+                    },
+                    {
+                        "Effect": "Allow",
+                        "Action": "iam:PassRole",
+                        "Resource": (
+                            "arn:aws:iam::123456789012:"
+                            "role/CloudOps-CfnExecution-dev"
+                        ),
+                    },
+                ],
+            }
+
+            path.write_text(
+                json.dumps(policy),
+                encoding="utf-8",
+            )
+
+            errors = validate_policy(path)
+            self.assertEqual(errors, [])
 
     def test_wildcard_actions(self):
         errors = self.check_policy(

@@ -1,20 +1,31 @@
 # ☁️ CloudOps Platform
 
-**A DevOps engineering project focused on AWS Infrastructure as Code, CI/CD automation, and secure cloud deployments.**
+**An AWS DevOps portfolio project focused on Infrastructure as Code, secure CI/CD pipelines, IAM security automation, and operational reliability.**
 
 ## 📌 Project Overview
 
-CloudOps Platform is a hands-on project designed to explore how production-oriented cloud infrastructure can be managed using modern DevOps practices.
+CloudOps Platform demonstrates how cloud infrastructure can be defined, validated, secured, and eventually deployed using modern DevOps engineering practices.
 
-The project focuses on building a secure deployment workflow with **AWS CloudFormation, GitHub Actions, OpenID Connect (OIDC), and AWS IAM**.
+The project uses **AWS CloudFormation, GitHub Actions, Python, AWS IAM, and OpenID Connect (OIDC)** to build a controlled infrastructure delivery pipeline.
 
-The objective is to automate infrastructure delivery while applying principles such as least privilege, environment isolation, infrastructure validation, and controlled deployments.
+The main engineering principles are:
 
-> **Project status:** In active development. CI validation and deployment simulation are implemented. AWS deployment permissions and OIDC integration are currently being designed.
+- Infrastructure as Code
+- Automated validation and testing
+- Least-privilege access
+- Development and production environment isolation
+- Secure authentication without long-lived AWS credentials
+- Controlled deployments and operational reliability
+
+> **Project status:** Active development. Infrastructure validation, IAM security automation, and deployment simulation are implemented. AWS authentication and real infrastructure deployment are not yet configured.
+
+**AWS Region:** `eu-north-1`
 
 ## 🏗️ Architecture
 
-The planned deployment architecture separates authentication, deployment authorization, and infrastructure execution.
+The project separates infrastructure validation, deployment authorization, and infrastructure execution.
+
+### Planned Deployment Architecture
 
 ```text
 Developer
@@ -25,8 +36,15 @@ GitHub Pull Request
     v
 GitHub Actions CI
     |
-    +-- CloudFormation validation
-    +-- Protected main branch
+    +-- CloudFormation linting
+    +-- IAM security validation
+    +-- Python unit tests
+    |
+    v
+Protected main branch
+    |
+    v
+Manual Deployment Workflow
     |
     v
 GitHub Environment (dev / prod)
@@ -37,144 +55,285 @@ GitHub OIDC
     v
 AWS Deployment IAM Role
     |
-    +-- CloudFormation permissions
+    +-- Restricted CloudFormation permissions
     +-- Restricted iam:PassRole
     |
     v
 CloudFormation Execution Role
     |
     v
-AWS DynamoDB
+AWS CloudFormation Stack
+    |
+    v
+Amazon DynamoDB
 ```
 
-**Current implementation:** The CI validation workflow and manual deployment simulation are functional. The AWS authentication and execution-role components are under development.
+**Current implementation:** The CI validation and manual deployment simulation are implemented. The IAM policies and OIDC trust policies are maintained and tested as code, but the corresponding AWS identities and deployment integration are not yet configured.
 
 ## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | AWS CloudFormation | Infrastructure as Code |
-| AWS DynamoDB | Serverless database infrastructure |
+| Amazon DynamoDB | Serverless database resource |
 | GitHub Actions | CI/CD automation |
-| GitHub Environments | Development and production deployment separation |
-| AWS IAM | Role-based access control |
-| OpenID Connect | Temporary credential federation |
-| Python / cfn-lint | Infrastructure validation |
+| GitHub Environments | Deployment environment separation |
+| AWS IAM | Least-privilege authorization design |
+| GitHub OIDC | Planned temporary AWS credential federation |
+| Python | Security validation and automated testing |
+| `unittest` | Regression testing |
+| `cfn-lint` | CloudFormation template validation |
 | Git / GitHub | Version control and pull-request workflow |
 
 ## ✅ Implemented Features
 
+### Infrastructure as Code
+
 - CloudFormation template defining a DynamoDB table
-- Development and production environment parameters
-- DynamoDB retention policies
-- Automated CloudFormation linting with GitHub Actions
-- Pull-request validation and protected main branch
-- GitHub Actions permissions restricted for CI
-- Workflow concurrency controls and job timeouts
-- Manual deployment simulation using GitHub Actions
-- Separate GitHub Environments for development and production
-- Production deployment branch restrictions
+- `dev` and `prod` environment parameters
+- DynamoDB on-demand billing configuration
+- Resource retention policies
+- CloudFormation template validation with `cfn-lint`
 
-## 🚧 Work in Progress
+### CI/CD Automation
 
-- GitHub OIDC authentication with AWS
-- Separate development and production IAM deployment roles
-- CloudFormation execution roles
-- Least-privilege permissions and restricted `iam:PassRole`
-- Real AWS infrastructure deployment
-- CloudWatch monitoring and alarms
-- Deployment rollback and incident-response procedures
+- Automated infrastructure validation workflow
+- Automated IAM security validation workflow
+- Python unit tests executed through GitHub Actions
+- Manual deployment simulation supporting `dev` and `prod`
+- Workflow concurrency controls
+- Job execution timeouts
+- Restricted GitHub Actions permissions
+
+### IAM Security Automation
+
+- Separate IAM policy definitions for development and production
+- Separate GitHub deployment and CloudFormation execution role policies
+- Environment-specific OIDC trust policies
+- Modular Python security validation
+- Automated regression tests for IAM permissions and OIDC trust restrictions
+
+### Repository Organization
+
+- Infrastructure policies grouped by role responsibility
+- Reusable Python security validation modules
+- Separate test modules
+- Security architecture documentation
 
 ## 🔐 Security Design
 
-Security is a core part of the project.
+Security is a core component of CloudOps Platform.
 
-The architecture is designed around the following principles:
+The project follows these principles:
 
-**Least privilege:** IAM roles should receive only the permissions necessary to perform their responsibilities.
+**Least privilege:** IAM permissions should allow only the actions required by each role.
 
-**Separation of duties:** GitHub deployment roles initiate CloudFormation operations, while dedicated execution roles manage AWS resources.
+**Separation of duties:** GitHub deployment roles initiate CloudFormation operations, while CloudFormation execution roles manage infrastructure resources.
 
-**Environment isolation:** Development and production deployments use separate identities and permissions.
+**Environment isolation:** Development and production have separate IAM policy definitions and deployment environments.
 
-**Temporary credentials:** GitHub OIDC is intended to replace permanent AWS credentials in deployment workflows.
+**Temporary credentials:** The planned AWS integration uses GitHub OIDC instead of storing permanent AWS access keys.
 
-**Defense in depth:** Branch protection, environment restrictions, IAM policies, and workflow reviews provide complementary security controls.
+**Defense in depth:** IAM validation, unit tests, GitHub environment protections, and pull-request reviews provide complementary security controls.
 
-See [OIDC Security Design](docs/oidc-security-design.md) for additional details.
+### Automated IAM Security Rules
+
+| Rule | Purpose |
+|---|---|
+| SEC001 | Reject unrestricted `Action: "*"` |
+| SEC002 | Reject unrestricted `Resource: "*"` |
+| SEC003 | Reject wildcard resources for `iam:PassRole` |
+| SEC004 | Detect references to resources from the opposite environment |
+| SEC005 | Validate required CloudFormation stack permissions |
+| SEC006 | Validate required `iam:PassRole` permissions and service restrictions |
+
+These checks are project-specific security controls, not a complete IAM policy analysis engine.
+
+OIDC trust validation also checks the expected provider, repository, environment, audience, and STS action.
+
+For additional details, see [OIDC Security Design](docs/oidc-security-design.md).
 
 ## 📂 Repository Structure
 
 ```text
 cloudops-platform/
-├── app/
+├── .github/
+│   └── workflows/
+│       ├── deploy-infrastructure.yaml
+│       ├── validate-iam.yaml
+│       └── validate-infrastructure.yaml
+│
+├── docs/
+│   └── oidc-security-design.md
+│
 ├── infrastructure/
 │   ├── template.yaml
 │   └── iam/
-├── .github/
-│   └── workflows/
-│       ├── validate-infrastructure.yaml
-│       └── deploy-infrastructure.yaml
-├── docs/
+│       ├── cloudformation-execution/
+│       │   ├── cloudformation-dev-execution-permissions.json
+│       │   ├── cloudformation-execution-trust-policy.json
+│       │   └── cloudformation-prod-execution-permissions.json
+│       │
+│       └── github-deployment/
+│           ├── github-dev-deployment-permissions.json
+│           ├── github-dev-trust-policy.json
+│           ├── github-prod-deployment-permissions.json
+│           └── github-prod-trust-policy.json
+│
+├── scripts/
+│   ├── iam_checks/
+│   │   ├── __init__.py
+│   │   ├── cloudformation.py
+│   │   ├── common.py
+│   │   ├── config.py
+│   │   ├── oidc.py
+│   │   └── passrole.py
+│   │
+│   ├── test_github_oidc_trust.py
+│   ├── test_iam_policy_rules.py
+│   └── validate_iam.py
+│
+├── .gitignore
 └── README.md
 ```
 
-## 🔄 CI/CD Workflow
+## 🔄 CI/CD Workflows
 
-### Continuous Integration
+### 1. Infrastructure Validation
 
-When changes are pushed to the main branch or submitted through a pull request, GitHub Actions runs CloudFormation validation.
+**Workflow:** `.github/workflows/validate-infrastructure.yaml`
 
-The validation workflow:
+Runs on pushes and pull requests targeting `main`.
+
+The workflow:
 
 1. Checks out the repository.
 2. Configures Python.
 3. Installs a pinned version of `cfn-lint`.
-4. Validates the CloudFormation template.
+4. Validates `infrastructure/template.yaml`.
 5. Reports success or failure.
 
-### Deployment Workflow
+### 2. IAM Security Validation
 
-The deployment workflow can be started manually and allows selection of the `dev` or `prod` environment.
+**Workflow:** `.github/workflows/validate-iam.yaml`
 
-Currently, this workflow **simulates deployment without creating AWS resources**.
+Runs automated IAM validation and Python unit tests.
 
-Future development will integrate GitHub OIDC and CloudFormation deployment roles.
+It checks IAM policy restrictions, environment isolation, CloudFormation permissions, PassRole restrictions, and OIDC trust policies.
 
-## 🎯 Learning Objectives
+### 3. Deployment Simulation
 
-This project is being developed to strengthen practical skills in:
+**Workflow:** `.github/workflows/deploy-infrastructure.yaml`
 
-- AWS infrastructure automation
-- Secure CI/CD pipeline design
-- IAM and least-privilege access
-- CloudFormation deployment management
-- Environment isolation
-- Monitoring and incident response
-- DevOps engineering best practices
+This workflow is started manually using GitHub Actions.
 
-It also supports preparation for the **AWS Certified DevOps Engineer – Professional (DOP-C02)** certification.
+It supports selecting:
+
+- `dev`
+- `prod`
+
+The workflow validates the infrastructure and IAM policies, then displays deployment configuration such as the target environment, stack name, execution role name, and AWS region.
+
+**Important:** Deployment is currently simulation-only. The workflow does not request AWS credentials or create AWS resources.
+
+## 🧪 Local Validation
+
+### Requirements
+
+- Python
+- Git
+- Optional: `cfn-lint` for local CloudFormation validation
+
+### Run IAM Validation
+
+From the repository root:
+
+```bash
+python scripts/validate_iam.py
+```
+
+### Run Unit Tests
+
+```bash
+python -m unittest discover -s scripts -p "test_*.py" -v
+```
+
+### Validate CloudFormation
+
+Install the version used by CI:
+
+```bash
+python -m pip install cfn-lint==1.61.0
+```
+
+Run:
+
+```bash
+cfn-lint infrastructure/template.yaml
+```
+
+These commands validate project configuration locally without deploying AWS resources.
+
+## 🚧 Planned Features
+
+- Configure GitHub OIDC federation in AWS
+- Provision development deployment and execution roles
+- Enable controlled CloudFormation deployment to `dev`
+- Introduce deployment verification and rollback procedures
+- Implement CloudWatch monitoring and alarms
+- Add operational troubleshooting documentation
+- Introduce a controlled production deployment process
 
 ## 📈 Roadmap
 
-- [x] Create the CloudFormation infrastructure template
-- [x] Implement automated infrastructure validation
-- [x] Configure branch protection and pull-request checks
-- [x] Implement manual deployment simulation
-- [x] Configure GitHub development and production environments
-- [x] Document the initial OIDC security design
-- [ ] Complete IAM policy design and review
-- [ ] Configure GitHub OIDC federation in AWS
-- [ ] Deploy infrastructure through GitHub Actions
-- [ ] Implement monitoring and CloudWatch alarms
-- [ ] Add rollback and incident-response procedures
+### Phase 1 — Infrastructure Foundation
 
-## 📖 Project Approach
+- [x] Create the CloudFormation template
+- [x] Define development and production environments
+- [x] Implement infrastructure validation
+- [x] Add manual deployment simulation
 
-This repository is developed incrementally, with an emphasis on understanding the purpose of each infrastructure component and the security implications of engineering decisions.
+### Phase 2 — Security Automation
 
-The goal is not only to automate deployments, but to understand how to design, validate, secure, and operate cloud infrastructure responsibly.
+- [x] Define environment-specific IAM policies
+- [x] Define GitHub OIDC trust policies
+- [x] Implement IAM security validation rules
+- [x] Add automated IAM and OIDC tests
+- [x] Modularize Python security validation
+- [x] Organize IAM policies by role responsibility
+
+### Phase 3 — Deployment Automation
+
+- [ ] Configure AWS OIDC federation
+- [ ] Provision the required IAM roles
+- [ ] Deploy the CloudFormation stack to `dev`
+- [ ] Verify deployed infrastructure
+- [ ] Implement controlled deployment failure handling
+
+### Phase 4 — Operational Reliability
+
+- [ ] Add CloudWatch monitoring
+- [ ] Configure relevant alarms
+- [ ] Document incident-response procedures
+- [ ] Implement deployment rollback procedures
+- [ ] Prepare production deployment controls
+
+## 📖 Engineering Approach
+
+CloudOps Platform is developed incrementally through focused Git branches, pull requests, automated checks, and documented engineering decisions.
+
+The objective is to demonstrate practical DevOps engineering skills through a working system rather than infrastructure definitions alone.
+
+Each new feature should improve at least one of the following:
+
+- Automation
+- Security
+- Reliability
+- Maintainability
+- Operational visibility
 
 ---
 
-**Status:** Active development | **Primary AWS Region:** `eu-north-1`
+**Status:** Active development  
+**AWS Region:** `eu-north-1`  
+**Deployment Mode:** Simulation only

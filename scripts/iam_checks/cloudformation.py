@@ -1,0 +1,53 @@
+
+"""SEC005: Validate CloudFormation deployment permissions."""
+
+from iam_checks.config import EXPECTED_STACK_ARNS, STACK_ACTIONS
+
+
+def validate_cloudformation_statement(
+    filename, actions, resources, index
+):
+    """Return whether stack actions were found and any violations."""
+    errors = []
+
+    if filename not in EXPECTED_STACK_ARNS:
+        return False, errors
+
+    stack_actions = {
+        action
+        for action in actions
+        if isinstance(action, str)
+        and action.lower().startswith("cloudformation:")
+    }
+
+    if not stack_actions:
+        return False, errors
+
+    if (
+        len(actions) != len(STACK_ACTIONS)
+        or set(actions) != STACK_ACTIONS
+    ):
+        errors.append(
+            f"SEC005 - Statement {index}: "
+            "Unexpected or missing CloudFormation actions"
+        )
+
+    expected_arn = EXPECTED_STACK_ARNS[filename]
+
+    if resources != [expected_arn]:
+        errors.append(
+            f"SEC005 - Statement {index}: "
+            f"Expected stack ARN {expected_arn}"
+        )
+
+    return True, errors
+
+
+def require_cloudformation_permissions(filename, found):
+    """Ensure deployment policies include CloudFormation actions."""
+    if filename in EXPECTED_STACK_ARNS and not found:
+        return [
+            "SEC005 - Missing required CloudFormation stack permissions"
+        ]
+
+    return []

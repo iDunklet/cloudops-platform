@@ -97,7 +97,7 @@ def main():
         print(f"ERROR: Directory not found: {IAM_DIRECTORY}")
         return 1
 
-    policy_files = sorted(IAM_DIRECTORY.glob("*.json"))
+    policy_files = sorted(IAM_DIRECTORY.rglob("*.json"))
 
     if not policy_files:
         print("ERROR: No IAM policy files found")

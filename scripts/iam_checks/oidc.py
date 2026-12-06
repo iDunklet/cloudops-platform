@@ -13,7 +13,11 @@ from iam_checks.config import (
 
 def load_policy(environment):
     """Load an environment-specific GitHub OIDC trust policy."""
-    path = IAM_DIRECTORY / f"github-{environment}-trust-policy.json"
+    path = (
+        IAM_DIRECTORY
+        / "github-deployment"
+        / f"github-{environment}-trust-policy.json"
+    )
 
     with path.open(encoding="utf-8") as file:
         return json.load(file)

@@ -21,9 +21,14 @@ concurrency:
 
 jobs:
   deploy:
+    name: Simulate deployment
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ inputs.environment }}
+
+    env:
+      AWS_REGION: eu-north-1
+      TARGET_ENV: ${{ inputs.environment }}
 
     steps:
       - name: Checkout repository
@@ -34,52 +39,82 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Set deployment configuration
+      - name: Configure deployment
+        id: config
         shell: bash
-        env:
-          TARGET_ENV: ${{ inputs.environment }}
         run: |
           case "$TARGET_ENV" in
-            dev)
-              STACK_NAME="CloudOps-dev"
-              EXECUTION_ROLE_NAME="CloudOps-CfnExecution-dev"
-              ;;
-            prod)
-              STACK_NAME="CloudOps-prod"
-              EXECUTION_ROLE_NAME="CloudOps-CfnExecution-prod"
+            dev|prod)
+              STACK_NAME="CloudOps-$TARGET_ENV"
+              EXECUTION_ROLE_NAME="CloudOps-CfnExecution-$TARGET_ENV"
               ;;
             *)
-              echo "Invalid environment"
+              echo "Invalid deployment environment"
               exit 1
               ;;
           esac
 
-          echo "STACK_NAME=$STACK_NAME" >> "$GITHUB_ENV"
-          echo "EXECUTION_ROLE_NAME=$EXECUTION_ROLE_NAME" >> "$GITHUB_ENV"
+          echo "stack_name=$STACK_NAME" >> "$GITHUB_OUTPUT"
+          echo "execution_role=$EXECUTION_ROLE_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Install CloudFormation linter
+        run: python -m pip install cfn-lint==1.61.0
 
       - name: Validate CloudFormation template
-        run: |
-          python -m pip install cfn-lint==1.61.0
-          cfn-lint infrastructure/template.yaml
+        id: cloudformation
+        run: cfn-lint infrastructure/template.yaml
 
       - name: Validate IAM policies
-        run: |
-          python scripts/validate_iam.py
-          python -m unittest discover -s scripts -p "test_*.py" -v
+        id: iam
+        run: python scripts/validate_iam.py
 
-      - name: Preview deployment
+      - name: Run security unit tests
+        id: tests
+        run: |
+          python -m unittest discover \
+            -s scripts \
+            -p "test_*.py" \
+            -v
+
+      - name: Generate deployment summary
+        if: always()
         shell: bash
         env:
-          TARGET_ENV: ${{ inputs.environment }}
+          CONFIG_RESULT: ${{ steps.config.outcome }}
+          CFN_RESULT: ${{ steps.cloudformation.outcome }}
+          IAM_RESULT: ${{ steps.iam.outcome }}
+          TEST_RESULT: ${{ steps.tests.outcome }}
+          STACK_NAME: ${{ steps.config.outputs.stack_name }}
+          EXECUTION_ROLE_NAME: ${{ steps.config.outputs.execution_role }}
         run: |
-          echo "================================="
-          echo "CloudOps deployment preview"
-          echo "================================="
-          echo "Environment: $TARGET_ENV"
-          echo "Stack: $STACK_NAME"
-          echo "Execution role: $EXECUTION_ROLE_NAME"
-          echo "Commit: $GITHUB_SHA"
-          echo "Region: eu-north-1"
-          echo "Mode: SIMULATION ONLY"
-          echo "No AWS credentials requested"
-          echo "No AWS resources created"
+          {
+            echo "# CloudOps Deployment Preview"
+            echo
+            echo "**Mode:** Simulation only"
+            echo
+            echo "## Deployment Configuration"
+            echo
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Environment | $TARGET_ENV |"
+            echo "| AWS Region | $AWS_REGION |"
+            echo "| Stack | ${STACK_NAME:-Not configured} |"
+            echo "| Execution role | ${EXECUTION_ROLE_NAME:-Not configured} |"
+            echo "| Commit | $GITHUB_SHA |"
+            echo
+            echo "## Validation Results"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Deployment configuration | $CONFIG_RESULT |"
+            echo "| CloudFormation lint | $CFN_RESULT |"
+            echo "| IAM security validation | $IAM_RESULT |"
+            echo "| Python unit tests | $TEST_RESULT |"
+            echo
+            echo "## Safety"
+            echo
+            echo "- No AWS credentials requested"
+            echo "- No AWS API deployment calls"
+            echo "- No AWS resources created"
+            echo "- CloudFormation deployment not performed"
+          } >> "$GITHUB_STEP_SUMMARY"

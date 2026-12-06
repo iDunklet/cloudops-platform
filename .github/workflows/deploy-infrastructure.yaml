@@ -83,6 +83,16 @@ jobs:
             -s scripts \
             -p "test_*.py" \
             -v
+      
+      - name: Upload deployment plan artifact
+        if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudops-deployment-plan-${{ inputs.environment }}
+          path: deployment-plan.json
+          if-no-files-found: error
+          retention-days: 7
+
 
       - name: Generate deployment summary
         if: always()

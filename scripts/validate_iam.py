@@ -1,49 +1,44 @@
 
+"""Run IAM permission and OIDC trust policy validation."""
+
 import json
 import sys
 from pathlib import Path
 
-IAM_DIRECTORY = Path("infrastructure/iam")
-
-AWS_REGION = "eu-north-1"
-AWS_ACCOUNT_ID = "123456789012"
-
-EXPECTED_STACK_ARNS = {
-    "github-dev-deployment-permissions.json": (
-        f"arn:aws:cloudformation:{AWS_REGION}:"
-        f"{AWS_ACCOUNT_ID}:stack/CloudOps-dev/*"
-    ),
-    "github-prod-deployment-permissions.json": (
-        f"arn:aws:cloudformation:{AWS_REGION}:"
-        f"{AWS_ACCOUNT_ID}:stack/CloudOps-prod/*"
-    ),
-}
-
-STACK_ACTIONS = {
-    "cloudformation:CreateStack",
-    "cloudformation:UpdateStack",
-    "cloudformation:DescribeStacks",
-}
-
-
-def as_list(value):
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, list):
-        return value
-    return []
+from iam_checks.common import as_list, validate_common_rules
+from iam_checks.config import IAM_DIRECTORY
+from iam_checks.cloudformation import (
+    require_cloudformation_permissions,
+    validate_cloudformation_statement,
+)
+from iam_checks.passrole import (
+    require_passrole_permissions,
+    validate_passrole_statement,
+)
+from iam_checks.oidc import validate_oidc_trust
 
 
 def validate_policy(file_path):
-    errors = []
+    """Validate a policy file and return its security violations."""
+    file_path = Path(file_path)
 
     try:
         policy = json.loads(file_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeError) as error:
-        return [f"Invalid JSON: {error}"]
+    except (OSError, json.JSONDecodeError, UnicodeError) as error:
+        return [f"Cannot read policy JSON: {error}"]
 
     if not isinstance(policy, dict):
         return ["Policy must be a JSON object"]
+
+    filename = file_path.name
+
+    # Trust policies have different IAM statement semantics.
+    if filename in (
+        "github-dev-trust-policy.json",
+        "github-prod-trust-policy.json",
+    ):
+        environment = "dev" if "-dev-" in filename else "prod"
+        return validate_oidc_trust(policy, environment)
 
     statements = policy.get("Statement")
 
@@ -53,26 +48,9 @@ def validate_policy(file_path):
     if not isinstance(statements, list) or not statements:
         return ["Policy must contain at least one Statement"]
 
-    filename = file_path.name
-
-    # Only environment-specific permissions files receive SEC004.
-    # Shared trust policies are checked separately by the basic rules.
-    if filename.endswith("-permissions.json"):
-        if "-dev-" in filename:
-            expected_environment = "dev"
-            forbidden_environment = "prod"
-        elif "-prod-" in filename:
-            expected_environment = "prod"
-            forbidden_environment = "dev"
-        else:
-            expected_environment = None
-            forbidden_environment = None
-    else:
-        expected_environment = None
-        forbidden_environment = None
-
-    # Track CloudFormation permissions across all statements.
-    found_stack_permissions = False
+    errors = []
+    found_stack = False
+    found_passrole = False
 
     for index, statement in enumerate(statements, start=1):
         if not isinstance(statement, dict):
@@ -85,92 +63,36 @@ def validate_policy(file_path):
         actions = as_list(statement.get("Action", []))
         resources = as_list(statement.get("Resource", []))
 
-        # SEC001: Reject unrestricted actions.
-        if "*" in actions:
-            errors.append(
-                f"SEC001 - Statement {index}: Action '*' is forbidden"
-            )
-
-        # SEC002: Reject unrestricted resources.
-        if "*" in resources:
-            errors.append(
-                f"SEC002 - Statement {index}: Resource '*' is forbidden"
-            )
-
-        # SEC003: Restrict iam:PassRole to specific role ARNs.
-        if "iam:PassRole" in actions:
-            for resource in resources:
-                if not isinstance(resource, str):
-                    errors.append(
-                        f"SEC003 - Statement {index}: Invalid PassRole resource"
-                    )
-                elif "*" in resource or "?" in resource:
-                    errors.append(
-                        f"SEC003 - Statement {index}: "
-                        "PassRole must target a specific role ARN"
-                    )
-
-        # SEC004: Environment isolation.
-        if expected_environment:
-            for resource in resources:
-                if not isinstance(resource, str):
-                    continue
-
-                if forbidden_environment == "prod":
-                    forbidden_markers = (
-                        "CloudOpsTasks-prod",
-                        "CloudOps-CfnExecution-prod",
-                    )
-                else:
-                    forbidden_markers = (
-                        "CloudOpsTasks-dev",
-                        "CloudOps-CfnExecution-dev",
-                    )
-
-                if any(marker in resource for marker in forbidden_markers):
-                    errors.append(
-                        f"SEC004 - Statement {index}: "
-                        f"{expected_environment} policy references "
-                        f"{forbidden_environment} resource: {resource}"
-                    )
-
-        # SEC005: Exact CloudFormation stack permissions.
-        if filename in EXPECTED_STACK_ARNS:
-            expected_arn = EXPECTED_STACK_ARNS[filename]
-
-            stack_actions = {
-                action
-                for action in actions
-                if isinstance(action, str)
-                and action.lower().startswith("cloudformation:")
-            }
-
-            if stack_actions:
-                found_stack_permissions = True
-
-                if set(actions) != STACK_ACTIONS:
-                    errors.append(
-                        f"SEC005 - Statement {index}: "
-                        "Unexpected or missing actions in "
-                        "CloudFormation permission statement"
-                    )
-
-                if resources != [expected_arn]:
-                    errors.append(
-                        f"SEC005 - Statement {index}: "
-                        f"Expected stack ARN {expected_arn}"
-                    )
-
-    # SEC005: Require CloudFormation permissions in deployment policies.
-    if filename in EXPECTED_STACK_ARNS and not found_stack_permissions:
-        errors.append(
-            "SEC005 - Missing required CloudFormation stack permissions"
+        errors.extend(
+            validate_common_rules(filename, statement, index)
         )
+
+        stack_found, stack_errors = validate_cloudformation_statement(
+            filename, actions, resources, index
+        )
+
+        passrole_found, passrole_errors = validate_passrole_statement(
+            filename, statement, actions, resources, index
+        )
+
+        found_stack = found_stack or stack_found
+        found_passrole = found_passrole or passrole_found
+
+        errors.extend(stack_errors)
+        errors.extend(passrole_errors)
+
+    errors.extend(
+        require_cloudformation_permissions(filename, found_stack)
+    )
+    errors.extend(
+        require_passrole_permissions(filename, found_passrole)
+    )
 
     return errors
 
 
 def main():
+    """Validate every IAM policy and return a CI-compatible exit code."""
     if not IAM_DIRECTORY.is_dir():
         print(f"ERROR: Directory not found: {IAM_DIRECTORY}")
         return 1
@@ -184,12 +106,13 @@ def main():
     failed = False
 
     for file_path in policy_files:
-        print(f"\nChecking: {file_path}")
+        print(f"\nChecking: {file_path.name}")
 
         errors = validate_policy(file_path)
 
         if errors:
             failed = True
+
             for error in errors:
                 print(f"  FAIL: {error}")
         else:

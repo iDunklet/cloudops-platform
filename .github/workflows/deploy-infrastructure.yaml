@@ -137,14 +137,17 @@ jobs:
             echo "| Execution role | ${EXECUTION_ROLE_NAME:-Not configured} |"
             echo "| Commit | $GITHUB_SHA |"
             echo
+            
             echo "## Validation Results"
             echo
             echo "| Check | Result |"
             echo "|---|---|"
             echo "| Deployment configuration | $CONFIG_RESULT |"
             echo "| CloudFormation lint | $CFN_RESULT |"
+            echo "| Deployment plan validation | $PLAN_RESULT |"
             echo "| IAM security validation | $IAM_RESULT |"
             echo "| Python unit tests | $TEST_RESULT |"
+
             echo
             echo "## Safety"
             echo

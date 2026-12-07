@@ -77,6 +77,15 @@ jobs:
         id: cloudformation
         run: cfn-lint infrastructure/template.yaml
 
+
+      - name: Validate deployment plan
+        id: plan_validation
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python -m deployment.validate \
+            --plan deployment-plan.json
+
       - name: Validate IAM policies
         id: iam
         run: python scripts/validate_iam.py
@@ -88,15 +97,17 @@ jobs:
             -s scripts \
             -p "test_*.py" \
             -v
-      
+
+
       - name: Upload deployment plan artifact
-        if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' }}
+        if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.plan_validation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: cloudops-deployment-plan-${{ inputs.environment }}
           path: deployment-plan.json
           if-no-files-found: error
           retention-days: 7
+
 
 
       - name: Generate deployment summary
@@ -109,6 +120,7 @@ jobs:
           TEST_RESULT: ${{ steps.tests.outcome }}
           STACK_NAME: ${{ steps.config.outputs.stack_name }}
           EXECUTION_ROLE_NAME: ${{ steps.config.outputs.execution_role }}
+          PLAN_RESULT: ${{ steps.plan_validation.outcome }}
         run: |
           {
             echo "# CloudOps Deployment Preview"
@@ -140,4 +152,6 @@ jobs:
             echo "- No AWS API deployment calls"
             echo "- No AWS resources created"
             echo "- CloudFormation deployment not performed"
+            echo "| Deployment plan validation | $PLAN_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
+

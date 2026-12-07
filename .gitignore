@@ -5,6 +5,7 @@
 
 # Python
 __pycache__/
+*.pyc
 *.py[cod]
 *.pyo
 .pytest_cache/
@@ -13,7 +14,7 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
-# Python virtual environments
+# Python virtualpython -c "import yaml; print(yaml.__version__)" environments
 .venv/
 venv/
 env/

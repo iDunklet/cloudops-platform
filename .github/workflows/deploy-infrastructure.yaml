@@ -65,8 +65,13 @@ jobs:
 
           echo "Deployment plan generated successfully"
 
-      - name: Install CloudFormation linter
-        run: python -m pip install cfn-lint==1.61.0
+
+      - name: Install validation dependencies
+        run: |
+          python -m pip install \
+            cfn-lint==1.61.0 \
+            PyYAML==6.0.2
+
 
       - name: Validate CloudFormation template
         id: cloudformation

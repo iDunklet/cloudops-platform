@@ -97,20 +97,29 @@ jobs:
             -p "test_*.py" \
             -v
 
-
       - name: Upload deployment plan artifact
-        if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.plan_validation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' }}
+        if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.plan_validation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' && (inputs.environment != 'dev' || steps.offline_preview.outcome == 'success') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-
         with:
           name: cloudops-deployment-plan-${{ inputs.environment }}
-          path: deployment-plan.json
+          path: |
+            deployment-plan.json
+            deployment-preview.json
           if-no-files-found: error
           retention-days: 7
 
 
+      - name: Generate offline dev deployment preview
+        id: offline_preview
+        if: ${{ inputs.environment == 'dev' }}
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python -m deployment.preview \
+            --environment dev \
+            > deployment-preview.json
 
-      - name: Generate deployment summary
+        - name: Generate deployment summary
         if: always()
         shell: bash
         env:
@@ -121,6 +130,7 @@ jobs:
           STACK_NAME: ${{ steps.config.outputs.stack_name }}
           EXECUTION_ROLE_NAME: ${{ steps.config.outputs.execution_role }}
           PLAN_RESULT: ${{ steps.plan_validation.outcome }}
+          PREVIEW_RESULT: ${{ steps.offline_preview.outcome }}
         run: |
           {
             echo "# CloudOps Deployment Preview"
@@ -137,7 +147,7 @@ jobs:
             echo "| Execution role | ${EXECUTION_ROLE_NAME:-Not configured} |"
             echo "| Commit | $GITHUB_SHA |"
             echo
-            
+
             echo "## Validation Results"
             echo
             echo "| Check | Result |"
@@ -145,16 +155,15 @@ jobs:
             echo "| Deployment configuration | $CONFIG_RESULT |"
             echo "| CloudFormation lint | $CFN_RESULT |"
             echo "| Deployment plan validation | $PLAN_RESULT |"
+            echo "| Offline dev preview | $PREVIEW_RESULT |"
             echo "| IAM security validation | $IAM_RESULT |"
             echo "| Python unit tests | $TEST_RESULT |"
-
             echo
+
             echo "## Safety"
             echo
             echo "- No AWS credentials requested"
             echo "- No AWS API deployment calls"
             echo "- No AWS resources created"
             echo "- CloudFormation deployment not performed"
-            echo "| Deployment plan validation | $PLAN_RESULT |"
           } >> "$GITHUB_STEP_SUMMARY"
-

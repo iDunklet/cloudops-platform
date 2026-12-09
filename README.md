@@ -54,16 +54,18 @@ flowchart TD
     MANUAL[Manual workflow_dispatch] --> ENV[Select dev or prod]
     ENV --> PLAN[Generate simulation-only deployment plan]
     PLAN --> VALIDATE[Validate template, plan, IAM, and tests]
-    VALIDATE -->|All checks pass| ARTIFACT[Upload JSON plan artifact]
-    VALIDATE --> SUMMARY[GitHub Actions run summary]
-    ARTIFACT --> SUMMARY
+    VALIDATE -->|dev only| PREVIEW[Generate offline deployment preview]
+    VALIDATE -->|prod| ARTIFACT[Upload JSON plan artifact]
+    PREVIEW --> ARTIFACT
+    ARTIFACT --> SUMMARY[GitHub Actions run summary]
 ```
 
 **How it works today:**
 
 - Pull requests and pushes to `main` trigger automated validation workflows.
 - A separate, manually started GitHub Actions workflow accepts `dev` or `prod` as input.
-- The workflow generates a JSON plan, checks it against the CloudFormation template, validates security rules, runs tests, and uploads an artifact **only if all required checks pass**.
+- The workflow generates a simulation-only JSON deployment plan, validates the CloudFormation template, IAM policies and Python tests, then generates an additional **offline preview for `dev` only**.
+- If required checks pass, the workflow uploads an artifact: `dev` contains both the plan and preview; `prod` contains the plan only.
 - A workflow summary reports the selected environment, expected stack and execution-role names, and validation outcomes.
 - **No AWS credentials are requested or used by these workflows.** The generated plan is not executed against AWS.
 
@@ -93,8 +95,8 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | IAM security automation | Project-specific SEC001–SEC006 checks plus GitHub OIDC trust-policy tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
-| Automated tests | Python unit and CLI integration tests (41 passing at the latest local verification) |
-| Deployment simulation | Manual GitHub Actions workflow, gated artifact upload, and run summary |
+| Automated tests | 50 Python unit, CLI integration, and workflow-structure tests in the current repository (including preview and artifact-order regression checks) |
+| Deployment simulation | Manual GitHub Actions workflow, dev-only offline preview, gated artifact upload, and run summary; a manual `dev` run and its two JSON artifacts have been verified |
 | Developer experience | Shared pinned dependencies and one-command local validation |
 
 ### Infrastructure resource defined in code
@@ -196,7 +198,7 @@ It prints a summary and returns a nonzero exit code if any check fails. The chec
 | --- | --- | --- |
 | [Validate Infrastructure](.github/workflows/validate-infrastructure.yaml) | Push and pull request targeting `main` | Lint the CloudFormation template |
 | [Validate IAM Policies](.github/workflows/validate-iam.yaml) | Push and pull request targeting `main` | Validate IAM policies and run Python tests |
-| [Deploy Infrastructure](.github/workflows/deploy-infrastructure.yaml) | Manual `workflow_dispatch` | **Simulate** a `dev` or `prod` deployment and publish a validated JSON plan |
+| [Deploy Infrastructure](.github/workflows/deploy-infrastructure.yaml) | Manual `workflow_dispatch` | **Simulate** a deployment; publish a validated JSON plan for either environment and an additional offline preview for `dev` |
 
 All three workflows install the same pinned packages from `requirements-dev.txt`. They run on GitHub-hosted Ubuntu runners using Python 3.13. Workflow permissions are scoped to `contents: read`; jobs also have timeout and concurrency settings.
 
@@ -213,8 +215,11 @@ All three workflows install the same pinned packages from `requirements-dev.txt`
 4. Select `dev` or `prod`, then start the run.
 5. Review the **CloudOps Deployment Preview** summary.
 6. If all checks succeed, download the `cloudops-deployment-plan-<environment>` artifact from the workflow run.
+7. For `dev`, verify both `deployment-plan.json` and `deployment-preview.json` are present. For `prod`, verify `deployment-plan.json` is present and the dev-only preview step is skipped.
 
-The generated artifact is retained for **7 days**. It contains a JSON plan, not an AWS deployment result.
+Artifacts are retained for **7 days**. They are **offline simulation outputs**, not real AWS CloudFormation change sets or stack deployment results.
+
+A manually triggered `dev` simulation has completed successfully, and both JSON files were confirmed in its artifact. This validates the CI/CD packaging flow; it does not demonstrate a live AWS deployment.
 
 ### Plan content
 
@@ -238,7 +243,27 @@ For `prod`, the environment-specific names and parameter use `prod`; the mode re
 
 The validation code rejects unexpected regions, environments, deployment modes, template paths, stack names, and execution-role names. It also checks selected details of the CloudFormation template, including the DynamoDB table definition and its expected naming pattern.
 
-**Safety invariant:** The simulation does not authenticate to AWS, run a CloudFormation change set, or deploy a stack.
+### Offline development preview
+
+For `dev`, `scripts/deployment/preview.py` produces `deployment-preview.json`. It records the target stack, region, environment, parameters, execution-role name, and a SHA-256 fingerprint of the local CloudFormation template. It explicitly reports:
+
+```json
+{
+  "mode": "offline-preview",
+  "change_set_status": "not_created",
+  "requires_manual_approval": true,
+  "aws_api_calls_performed": false
+}
+```
+
+This is an excerpt, not the complete output. It **does not describe actual AWS resource changes**, since CloudFormation has not been contacted. The preview CLI accepts `dev` only. To run it locally:
+
+```powershell
+$env:PYTHONPATH = "scripts"
+python -m deployment.preview --environment dev
+```
+
+**Safety invariant:** The simulation does not authenticate to AWS, create or execute a CloudFormation change set, or deploy a stack.
 
 ## Security design
 
@@ -272,11 +297,13 @@ Read [GitHub OIDC Security Design](docs/oidc-security-design.md) for the threat 
 ```text
 cloudops-platform/
 ├── .github/
+│   ├── dependabot.yml
 │   └── workflows/
 │       ├── deploy-infrastructure.yaml
 │       ├── validate-iam.yaml
 │       └── validate-infrastructure.yaml
 ├── docs/
+│   ├── aws-bootstrap-design.md
 │   └── oidc-security-design.md
 ├── infrastructure/
 │   ├── template.yaml
@@ -294,6 +321,7 @@ cloudops-platform/
 │   ├── deployment/
 │   │   ├── __init__.py
 │   │   ├── plan.py
+│   │   ├── preview.py
 │   │   └── validate.py
 │   ├── iam_checks/
 │   │   ├── __init__.py
@@ -305,9 +333,13 @@ cloudops-platform/
 │   ├── check.py
 │   ├── test_deployment_cli.py
 │   ├── test_deployment_plan.py
+│   ├── test_deployment_preview.py
+│   ├── test_deployment_preview_cli.py
 │   ├── test_deployment_validation.py
+│   ├── test_deployment_workflow.py
 │   ├── test_github_oidc_trust.py
 │   ├── test_iam_policy_rules.py
+│   ├── test_workflow_security.py
 │   └── validate_iam.py
 ├── requirements-dev.txt
 ├── .gitignore
@@ -371,12 +403,14 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 - [x] Add security rules, deployment-plan validation, and regression tests.
 - [x] Build a manual deployment simulation and artifact publishing.
 - [x] Centralize development dependencies and local checks.
-- [ ] Keep architecture and onboarding documentation current.
-- [ ] Harden GitHub Actions supply-chain controls.
+- [x] Establish onboarding documentation and architecture descriptions (maintained as implementation evolves).
+- [x] Pin external GitHub Actions to immutable commit SHAs and configure Dependabot.
+- [x] Add an offline `dev` deployment preview, artifact packaging, and workflow-order regression test.
 
 ### Secure deployment automation
 
-- [ ] Design cost-safe AWS OIDC provisioning and dev deployment.
+- [x] Document cost-safe AWS OIDC bootstrap and dev deployment design (documentation only).
+- [ ] Complete AWS account/project setup and cost-control verification before provisioning.
 - [ ] Implement protected CloudFormation deployment with reviewable change sets.
 - [ ] Add deployment verification and failure/rollback handling.
 
@@ -387,7 +421,7 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 
 ### AI-assisted operations and portfolio evidence
 
-- [ ] Prototype a read-only CI/CD failure investigator.
+- [ ] Optionally prototype a read-only CI/CD failure investigator after AWS deployment and operations milestones.
 - [ ] Publish portfolio evidence and a certification-domain coverage map.
 
 ## Engineering approach
@@ -395,3 +429,6 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 CloudOps Platform is built through small feature branches, meaningful commits, automated checks, and reviewed pull requests. The emphasis is on **verifiable implementation rather than claims of infrastructure that has not been deployed**.
 
 **Status:** Active development · **AWS Region:** `eu-north-1` · **Deployment mode:** Simulation only
+
+> [!NOTE]
+> Live AWS deployment remains blocked pending the project/account setup, reviewed OIDC roles and billing safeguards. Do not mistake the checked-in IAM policy JSON or the preview artifact for active AWS permissions or provisioned infrastructure.

@@ -1,0 +1,61 @@
+# SECURITY: REVIEW BLUEPRINT ONLY.
+# GitHub does not load workflows from docs/blueprints/.
+# Both jobs also have explicit, unconditional false guards.
+# DO NOT move into .github/workflows or remove guards until AWS account,
+# least-privilege role policies, environment reviewers, and cost approvals
+# have been verified and a separate PR has been reviewed.
+name: CloudOps dev change-set pipeline BLUEPRINT (inactive)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options:
+          - dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudops-dev-change-set
+  cancel-in-progress: false
+
+jobs:
+  prepare_change_set:
+    name: Prepare and inspect actual dev change set (NOT IMPLEMENTED)
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout trusted repository revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop until AWS preparation is explicitly implemented and reviewed
+        run: |
+          echo "BLOCKED: No AWS credentials, real change set, or deploy implemented."
+          exit 1
+
+  approve_and_execute:
+    name: Approve inspected change set, then execute (NOT IMPLEMENTED)
+    needs: prepare_change_set
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Must have enforced required reviewers BEFORE the job starts.
+    # This is NOT a post-review gate until a real change set has been
+    # produced and reviewed, and the environment protection verified.
+    environment: dev-change-set-approval
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Stop until post-inspection approval is verified
+        run: |
+          echo "BLOCKED: No execute role or approved change-set identity."
+          exit 1

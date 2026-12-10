@@ -51,3 +51,23 @@ def require_cloudformation_permissions(filename, found):
         ]
 
     return []
+
+
+def validate_cloudformation_trust(policy):
+    """Require the exact execution-role trust boundary for CloudFormation."""
+    expected = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"Service": "cloudformation.amazonaws.com"},
+                "Action": "sts:AssumeRole",
+            }
+        ],
+    }
+    if policy != expected:
+        return [
+            "SEC007 - CloudFormation execution trust must allow only "
+            "cloudformation.amazonaws.com to call sts:AssumeRole"
+        ]
+    return []

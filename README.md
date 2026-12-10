@@ -82,6 +82,8 @@ flowchart TD
     CFN --> VERIFY[Deployment verification and rollback controls]
 ```
 
+An [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies how we will separate preparation, human approval, and execution when AWS account access is available.
+
 IAM permissions and OIDC trust policies are already maintained and tested **as repository files**. The corresponding AWS roles, identity provider, deployment integration, and infrastructure stacks have **not** been provisioned by this project.
 
 ## What is implemented
@@ -95,7 +97,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | IAM security automation | Project-specific SEC001–SEC006 checks plus GitHub OIDC trust-policy tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
-| Automated tests | 50 Python unit, CLI integration, and workflow-structure tests in the current repository (including preview and artifact-order regression checks) |
+| Automated tests | 64 Python unit, CLI integration, workflow, IAM bootstrap, and change-set blueprint regression tests (expected after PR #40) |
 | Deployment simulation | Manual GitHub Actions workflow, dev-only offline preview, gated artifact upload, and run summary; a manual `dev` run and its two JSON artifacts have been verified |
 | Developer experience | Shared pinned dependencies and one-command local validation |
 
@@ -406,12 +408,14 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 - [x] Establish onboarding documentation and architecture descriptions (maintained as implementation evolves).
 - [x] Pin external GitHub Actions to immutable commit SHAs and configure Dependabot.
 - [x] Add an offline `dev` deployment preview, artifact packaging, and workflow-order regression test.
+- [x] Add an inactive two-stage CloudFormation change-set workflow blueprint with fail-closed regression tests.
 
 ### Secure deployment automation
 
 - [x] Document cost-safe AWS OIDC bootstrap and dev deployment design (documentation only).
 - [ ] Complete AWS account/project setup and cost-control verification before provisioning.
-- [ ] Implement protected CloudFormation deployment with reviewable change sets.
+- [x] Document protected CloudFormation change-set preparation and post-inspection approval architecture ([blueprint](docs/change-set-pipeline.md)).
+- [ ] Implement protected CloudFormation deployment with real, reviewable change sets after AWS access and approval.
 - [ ] Add deployment verification and failure/rollback handling.
 
 ### Reliability and observability

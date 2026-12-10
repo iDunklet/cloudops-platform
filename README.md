@@ -94,7 +94,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | Environment configuration | `dev` and `prod` parameters and environment-specific IAM policy definitions |
 | Cost-aware table definition | DynamoDB `PAY_PER_REQUEST` billing mode; retention policies specified in the template |
 | Infrastructure validation | `cfn-lint` in CI and local checks |
-| IAM security automation | Project-specific SEC001–SEC006 checks plus GitHub OIDC trust-policy tests |
+| IAM security automation | Project-specific SEC001–SEC007 checks, IAM trust validation, and OIDC tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
 | Automated tests | Python unit, CLI integration, IAM parity, and workflow security tests (see CI for the current count) |
@@ -286,12 +286,13 @@ Security controls are defined and tested before any real AWS access is introduce
 
 | Rule | Purpose |
 | --- | --- |
-| SEC001 | Reject unrestricted `Action: "*"` |
-| SEC002 | Reject unrestricted `Resource: "*"` |
+| SEC001 | Reject action wildcards such as `*`, `dynamodb:*`, and `?` |
+| SEC002 | Reject resource wildcards except the exact CloudFormation stack ARN suffix |
 | SEC003 | Reject wildcard resources for `iam:PassRole` |
 | SEC004 | Detect references to resources from the opposite environment |
 | SEC005 | Validate required CloudFormation stack permissions |
 | SEC006 | Validate required `iam:PassRole` permissions and service restrictions |
+| SEC007 | Reject unsafe IAM policy structures and unexpected CloudFormation execution-role trust |
 
 OIDC trust-policy checks additionally validate the expected provider, GitHub repository, environment, audience, and STS action.
 

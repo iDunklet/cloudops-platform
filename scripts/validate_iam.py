@@ -5,11 +5,16 @@ import json
 import sys
 from pathlib import Path
 
-from iam_checks.common import as_list, validate_common_rules
+from iam_checks.common import (
+    as_list,
+    validate_common_rules,
+    validate_statement_shape,
+)
 from iam_checks.config import IAM_DIRECTORY
 from iam_checks.cloudformation import (
     require_cloudformation_permissions,
     validate_cloudformation_statement,
+    validate_cloudformation_trust,
 )
 from iam_checks.passrole import (
     require_passrole_permissions,
@@ -30,7 +35,13 @@ def validate_policy(file_path):
     if not isinstance(policy, dict):
         return ["Policy must be a JSON object"]
 
+    if policy.get("Version") != "2012-10-17":
+        return ["SEC007 - IAM policy Version must be 2012-10-17"]
+
     filename = file_path.name
+
+    if filename == "cloudformation-execution-trust-policy.json":
+        return validate_cloudformation_trust(policy)
 
     # Trust policies have different IAM statement semantics.
     if filename in (
@@ -57,11 +68,16 @@ def validate_policy(file_path):
             errors.append(f"Statement {index}: must be an object")
             continue
 
-        if statement.get("Effect") != "Allow":
+        shape_errors = validate_statement_shape(statement, index)
+        if shape_errors:
+            errors.extend(shape_errors)
             continue
 
-        actions = as_list(statement.get("Action", []))
-        resources = as_list(statement.get("Resource", []))
+        if statement["Effect"] == "Deny":
+            continue
+
+        actions = as_list(statement["Action"])
+        resources = as_list(statement["Resource"])
 
         errors.extend(
             validate_common_rules(filename, statement, index)

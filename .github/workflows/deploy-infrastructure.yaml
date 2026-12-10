@@ -104,8 +104,9 @@ jobs:
             > deployment-preview.json
 
       - name: Upload deployment plan artifact
+        id: artifact_upload
         if: ${{ steps.config.outcome == 'success' && steps.cloudformation.outcome == 'success' && steps.plan_validation.outcome == 'success' && steps.iam.outcome == 'success' && steps.tests.outcome == 'success' && (inputs.environment != 'dev' || steps.offline_preview.outcome == 'success') }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cloudops-deployment-plan-${{ inputs.environment }}
           path: |
@@ -113,6 +114,9 @@ jobs:
             deployment-preview.json
           if-no-files-found: error
           retention-days: 7
+          archive: true # Keep dev's two JSON files together in one ZIP artifact
+          overwrite: false
+          include-hidden-files: false
 
       - name: Generate deployment summary
         if: always()
@@ -126,6 +130,9 @@ jobs:
           EXECUTION_ROLE_NAME: ${{ steps.config.outputs.execution_role }}
           PLAN_RESULT: ${{ steps.plan_validation.outcome }}
           PREVIEW_RESULT: ${{ steps.offline_preview.outcome }}
+          ARTIFACT_RESULT: ${{ steps.artifact_upload.outcome }}
+          ARTIFACT_URL: ${{ steps.artifact_upload.outputs.artifact-url }}
+          ARTIFACT_DIGEST: ${{ steps.artifact_upload.outputs.artifact-digest }}
         run: |
           {
             echo "# CloudOps Deployment Preview"
@@ -153,6 +160,17 @@ jobs:
             echo "| Offline dev preview | $PREVIEW_RESULT |"
             echo "| IAM security validation | $IAM_RESULT |"
             echo "| Python unit tests | $TEST_RESULT |"
+            echo "| Artifact upload | $ARTIFACT_RESULT |"
+            echo
+
+            echo "## Deployment Artifact"
+            echo
+            if [[ -n "$ARTIFACT_URL" ]]; then
+              echo "- [Download validated $TARGET_ENV deployment artifact]($ARTIFACT_URL)"
+              echo "- Artifact archive SHA-256: \`$ARTIFACT_DIGEST\`"
+            else
+              echo "- No artifact uploaded. Check validation results above."
+            fi
             echo
 
             echo "## Safety"

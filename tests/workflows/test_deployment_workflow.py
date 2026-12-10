@@ -4,11 +4,13 @@
 import unittest
 from pathlib import Path
 
-import yaml
+
+
+from tests.helpers import PROJECT_ROOT, load_workflow_yaml
 
 
 WORKFLOW = (
-    Path(__file__).resolve().parents[1]
+    PROJECT_ROOT
     / ".github"
     / "workflows"
     / "deploy-infrastructure.yaml"
@@ -19,11 +21,7 @@ class TestDeploymentWorkflow(unittest.TestCase):
 
     def load_workflow(self):
         """Load the GitHub Actions workflow safely as YAML."""
-        with WORKFLOW.open(encoding="utf-8") as file:
-            return yaml.load(
-                file,
-                Loader=yaml.BaseLoader,
-            )
+        return load_workflow_yaml(WORKFLOW)
 
     def test_preview_precedes_artifact_upload(self):
         workflow = self.load_workflow()

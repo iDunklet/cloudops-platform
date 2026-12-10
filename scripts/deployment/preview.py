@@ -8,13 +8,14 @@ import sys
 
 import yaml
 
+from shared.cloudformation import read_cloudformation_template
+from shared.config import PROJECT_ROOT
+
 from deployment.plan import build_deployment_plan
 from deployment.validate import (
-    CloudFormationLoader,
     TEMPLATE_PATH,
     validate_deployment_plan,
 )
-from iam_checks.config import PROJECT_ROOT
 
 
 def build_preview(environment, template, template_bytes):
@@ -60,13 +61,8 @@ def main():
     args = parser.parse_args()
 
     try:
-        template_bytes = (
+        template, template_bytes = read_cloudformation_template(
             PROJECT_ROOT / TEMPLATE_PATH
-        ).read_bytes()
-
-        template = yaml.load(
-            template_bytes.decode("utf-8"),
-            Loader=CloudFormationLoader,
         )
 
         preview = build_preview(

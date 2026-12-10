@@ -4,7 +4,13 @@
 import argparse
 import json
 
-from iam_checks.config import AWS_REGION, ENVIRONMENTS
+from shared.config import (
+    APPLICATION_TEMPLATE,
+    AWS_REGION,
+    ENVIRONMENTS,
+    execution_role_name,
+    stack_name,
+)
 
 
 def build_deployment_plan(environment):
@@ -17,11 +23,9 @@ def build_deployment_plan(environment):
     return {
         "environment": environment,
         "region": AWS_REGION,
-        "stack_name": f"CloudOps-{environment}",
-        "execution_role_name": (
-            f"CloudOps-CfnExecution-{environment}"
-        ),
-        "template": "infrastructure/template.yaml",
+        "stack_name": stack_name(environment),
+        "execution_role_name": execution_role_name(environment),
+        "template": APPLICATION_TEMPLATE,
         "parameters": {
             "Environment": environment,
         },

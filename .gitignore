@@ -14,7 +14,7 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
-# Python virtualpython -c "import yaml; print(yaml.__version__)" environments
+# Python virtual environments
 .venv/
 venv/
 env/

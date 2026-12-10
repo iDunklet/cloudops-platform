@@ -2,15 +2,12 @@
 """Integration tests for the deployment validation CLI."""
 
 import json
-import os
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from deployment.plan import build_deployment_plan
-from iam_checks.config import PROJECT_ROOT
+from tests.helpers import run_python_module
 
 
 class TestDeploymentCLI(unittest.TestCase):
@@ -25,23 +22,8 @@ class TestDeploymentCLI(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            environment = os.environ.copy()
-            environment["PYTHONPATH"] = str(PROJECT_ROOT / "scripts")
-
-            return subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "deployment.validate",
-                    "--plan",
-                    str(plan_path),
-                ],
-                cwd=PROJECT_ROOT,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=15,
+            return run_python_module(
+                "deployment.validate", "--plan", str(plan_path)
             )
 
     def test_valid_dev_plan_passes(self):

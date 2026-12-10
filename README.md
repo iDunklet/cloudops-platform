@@ -97,7 +97,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | IAM security automation | Project-specific SEC001–SEC006 checks plus GitHub OIDC trust-policy tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
-| Automated tests | 64 Python unit, CLI integration, workflow, IAM bootstrap, and change-set blueprint regression tests (expected after PR #40) |
+| Automated tests | Python unit, CLI integration, IAM parity, and workflow security tests (see CI for the current count) |
 | Deployment simulation | Manual GitHub Actions workflow, dev-only offline preview, gated artifact upload, and run summary; a manual `dev` run and its two JSON artifacts have been verified |
 | Developer experience | Shared pinned dependencies and one-command local validation |
 
@@ -190,7 +190,7 @@ The command runs, in order:
 
 1. `cfn-lint infrastructure/template.yaml` — CloudFormation linting.
 2. `python scripts/validate_iam.py` — IAM policy and trust-policy validation.
-3. `python -m unittest discover -s scripts -p "test_*.py" -v` — all Python unit and integration tests.
+3. `python -m unittest discover -s tests -t . -p "test_*.py" -v` — all Python unit and integration tests.
 
 It prints a summary and returns a nonzero exit code if any check fails. The checker **does not deploy or contact AWS**.
 
@@ -269,6 +269,11 @@ python -m deployment.preview --environment dev
 
 ## Security design
 
+The development IAM bootstrap template has offline
+[policy parity tests](tests/iam/test_policy_parity.py) to catch drift
+from the checked-in JSON policy documents. No IAM roles are active in AWS.
+
+
 Security controls are defined and tested before any real AWS access is introduced.
 
 - **Least privilege:** CloudFormation and `iam:PassRole` permissions are restricted to expected operations and role resources.
@@ -299,54 +304,39 @@ Read [GitHub OIDC Security Design](docs/oidc-security-design.md) for the threat 
 ```text
 cloudops-platform/
 ├── .github/
-│   ├── dependabot.yml
-│   └── workflows/
-│       ├── deploy-infrastructure.yaml
-│       ├── validate-iam.yaml
-│       └── validate-infrastructure.yaml
-├── docs/
-│   ├── aws-bootstrap-design.md
-│   └── oidc-security-design.md
+│   ├── actions/setup-validation/action.yml
+│   ├── workflows/
+│   │   ├── deploy-infrastructure.yaml
+│   │   ├── validate-iam.yaml
+│   │   └── validate-infrastructure.yaml
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── infrastructure/
-│   ├── template.yaml
-│   └── iam/
-│       ├── cloudformation-execution/
-│       │   ├── cloudformation-dev-execution-permissions.json
-│       │   ├── cloudformation-execution-trust-policy.json
-│       │   └── cloudformation-prod-execution-permissions.json
-│       └── github-deployment/
-│           ├── github-dev-deployment-permissions.json
-│           ├── github-dev-trust-policy.json
-│           ├── github-prod-deployment-permissions.json
-│           └── github-prod-trust-policy.json
+│   ├── bootstrap/iam-dev.yaml
+│   ├── iam/
+│   │   ├── cloudformation-execution/
+│   │   └── github-deployment/
+│   └── template.yaml
 ├── scripts/
-│   ├── deployment/
-│   │   ├── __init__.py
-│   │   ├── plan.py
-│   │   ├── preview.py
-│   │   └── validate.py
-│   ├── iam_checks/
-│   │   ├── __init__.py
-│   │   ├── cloudformation.py
-│   │   ├── common.py
-│   │   ├── config.py
-│   │   ├── oidc.py
-│   │   └── passrole.py
+│   ├── deployment/              # Plan, validation, offline preview
+│   ├── iam_checks/              # IAM security rules and fixtures
+│   ├── shared/                  # Config and CloudFormation YAML parser
 │   ├── check.py
-│   ├── test_deployment_cli.py
-│   ├── test_deployment_plan.py
-│   ├── test_deployment_preview.py
-│   ├── test_deployment_preview_cli.py
-│   ├── test_deployment_validation.py
-│   ├── test_deployment_workflow.py
-│   ├── test_github_oidc_trust.py
-│   ├── test_iam_policy_rules.py
-│   ├── test_workflow_security.py
 │   └── validate_iam.py
+├── tests/
+│   ├── deployment/
+│   ├── iam/
+│   ├── workflows/
+│   ├── tooling/
+│   └── helpers.py
+├── docs/                       # Architecture and security designs
+├── .editorconfig
+├── CONTRIBUTING.md
 ├── requirements-dev.txt
-├── .gitignore
 └── README.md
 ```
+
+See [Architecture](docs/architecture.md) and [Contributing](CONTRIBUTING.md)
+for ownership boundaries, test locations and developer guidance.
 
 ## Troubleshooting
 

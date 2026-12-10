@@ -3,10 +3,9 @@
 import unittest
 from pathlib import Path
 
-import yaml
 
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.helpers import PROJECT_ROOT as ROOT, load_workflow_yaml
 BLUEPRINT = ROOT / "docs" / "blueprints" / "dev-change-set-workflow.yaml"
 ACTIVE_WORKFLOWS = ROOT / ".github" / "workflows"
 
@@ -15,8 +14,7 @@ class TestChangeSetBlueprint(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with BLUEPRINT.open(encoding="utf-8") as file:
-            cls.workflow = yaml.load(file, Loader=yaml.BaseLoader)
+        cls.workflow = load_workflow_yaml(BLUEPRINT)
 
     def test_is_not_a_registered_github_workflow(self):
         self.assertTrue(BLUEPRINT.is_file())

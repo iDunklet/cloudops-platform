@@ -3,11 +3,13 @@
 import unittest
 from pathlib import Path
 
-import yaml
+
+
+from tests.helpers import PROJECT_ROOT, load_workflow_yaml
 
 
 TEMPLATE = (
-    Path(__file__).resolve().parents[1]
+    PROJECT_ROOT
     / "infrastructure"
     / "bootstrap"
     / "iam-dev.yaml"
@@ -17,10 +19,7 @@ TEMPLATE = (
 class TestDevIAMBootstrap(unittest.TestCase):
 
     def setUp(self):
-        with TEMPLATE.open(encoding="utf-8") as file:
-            self.resources = yaml.load(
-                file, Loader=yaml.BaseLoader
-            )["Resources"]
+        self.resources = load_workflow_yaml(TEMPLATE)["Resources"]
 
     def test_only_expected_iam_resources(self):
         self.assertEqual(

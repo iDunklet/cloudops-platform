@@ -216,7 +216,7 @@ All three workflows install the same pinned packages from `requirements-dev.txt`
 3. Choose **Run workflow**.
 4. Select `dev` or `prod`, then start the run.
 5. Review the **CloudOps Deployment Preview** summary.
-6. If all checks succeed, download the `cloudops-deployment-plan-<environment>` artifact from the workflow run.
+6. If all checks succeed, use the **Deployment Artifact** link in the run summary to download the `cloudops-deployment-plan-<environment>` ZIP artifact. The summary also records its artifact SHA-256 digest; the archive expires after seven days.
 7. For `dev`, verify both `deployment-plan.json` and `deployment-preview.json` are present. For `prod`, verify `deployment-plan.json` is present and the dev-only preview step is skipped.
 
 Artifacts are retained for **7 days**. They are **offline simulation outputs**, not real AWS CloudFormation change sets or stack deployment results.

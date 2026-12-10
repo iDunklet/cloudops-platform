@@ -44,7 +44,9 @@ def main() -> int:
                 "unittest",
                 "discover",
                 "-s",
-                "scripts",
+                "tests",
+                "-t",
+                ".",
                 "-p",
                 "test_*.py",
                 "-v",
@@ -62,12 +64,17 @@ def main() -> int:
         print(f"Running: {name}", flush=True)
         print("=" * 50, flush=True)
 
-        result = subprocess.run(
-            command,
-            cwd=PROJECT_ROOT,
-            env=environment,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                command,
+                cwd=PROJECT_ROOT,
+                env=environment,
+                check=False,
+            )
+        except OSError as error:
+            print(f"ERROR: Could not start {name}: {error}", flush=True)
+            failed.append(name)
+            continue
 
         if result.returncode != 0:
             failed.append(name)

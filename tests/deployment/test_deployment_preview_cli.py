@@ -3,36 +3,18 @@
 
 import hashlib
 import json
-import os
-import subprocess
-import sys
 import unittest
 
 from deployment.validate import TEMPLATE_PATH
-from iam_checks.config import PROJECT_ROOT
+from tests.helpers import PROJECT_ROOT, run_python_module
 
 
 class TestDeploymentPreviewCLI(unittest.TestCase):
     """Test the preview CLI in a separate Python process."""
 
     def run_preview(self, environment):
-        env = os.environ.copy()
-        env["PYTHONPATH"] = str(PROJECT_ROOT / "scripts")
-
-        return subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "deployment.preview",
-                "--environment",
-                environment,
-            ],
-            cwd=PROJECT_ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=15,
+        return run_python_module(
+            "deployment.preview", "--environment", environment
         )
 
     def test_dev_cli_generates_valid_preview(self):

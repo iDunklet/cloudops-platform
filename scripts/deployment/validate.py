@@ -8,31 +8,22 @@ from pathlib import Path
 
 import yaml
 
-from iam_checks.config import AWS_REGION, ENVIRONMENTS, PROJECT_ROOT
-
-
-TEMPLATE_PATH = "infrastructure/template.yaml"
-
-
-class CloudFormationLoader(yaml.SafeLoader):
-    """YAML loader supporting CloudFormation intrinsic tags."""
-
-
-def construct_intrinsic(loader, tag_suffix, node):
-    """Preserve CloudFormation intrinsic functions as dictionaries."""
-    if isinstance(node, yaml.ScalarNode):
-        value = loader.construct_scalar(node)
-    elif isinstance(node, yaml.SequenceNode):
-        value = loader.construct_sequence(node)
-    else:
-        value = loader.construct_mapping(node)
-
-    return {tag_suffix: value}
-
-
-CloudFormationLoader.add_multi_constructor(
-    "!", construct_intrinsic
+from shared.config import (
+    APPLICATION_TEMPLATE,
+    AWS_REGION,
+    ENVIRONMENTS,
+    PROJECT_ROOT,
+    execution_role_name,
+    stack_name,
 )
+from shared.cloudformation import (
+    CloudFormationLoader,
+    construct_intrinsic,
+    read_cloudformation_template,
+)
+
+# Preserve the existing import path expected by tests and CLI clients.
+TEMPLATE_PATH = APPLICATION_TEMPLATE
 
 
 def validate_deployment_plan(plan, template):
@@ -57,10 +48,10 @@ def validate_deployment_plan(plan, template):
     if plan.get("template") != TEMPLATE_PATH:
         errors.append("Unexpected CloudFormation template path")
 
-    if plan.get("stack_name") != f"CloudOps-{environment}":
+    if plan.get("stack_name") != stack_name(environment):
         errors.append("Stack name does not match environment")
 
-    expected_role = f"CloudOps-CfnExecution-{environment}"
+    expected_role = execution_role_name(environment)
 
     if plan.get("execution_role_name") != expected_role:
         errors.append("Execution role does not match environment")
@@ -110,11 +101,8 @@ def main():
             Path(args.plan).read_text(encoding="utf-8")
         )
 
-        template = yaml.load(
-            (PROJECT_ROOT / TEMPLATE_PATH).read_text(
-                encoding="utf-8"
-            ),
-            Loader=CloudFormationLoader,
+        template, _ = read_cloudformation_template(
+            PROJECT_ROOT / TEMPLATE_PATH
         )
     except (OSError, ValueError, yaml.YAMLError) as error:
         print(f"Deployment plan validation failed: {error}")

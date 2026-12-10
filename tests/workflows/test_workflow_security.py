@@ -3,10 +3,9 @@
 
 import re
 import unittest
-from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from tests.helpers import PROJECT_ROOT
 WORKFLOW_DIR = PROJECT_ROOT / ".github" / "workflows"
 
 
@@ -14,6 +13,9 @@ class TestWorkflowSecurity(unittest.TestCase):
 
     def test_external_actions_are_pinned_to_shas(self):
         workflows = list(WORKFLOW_DIR.glob("*.yaml"))
+        workflows += list(
+            (PROJECT_ROOT / ".github" / "actions").glob("*/action.yml")
+        )
 
         self.assertTrue(workflows, "No workflow files found")
 

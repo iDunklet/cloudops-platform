@@ -36,4 +36,4 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
 
       - name: Validate CloudFormation template
-        run: cfn-lint infrastructure/template.yaml
+        run: cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml

@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CloudOps Platform - dev IAM bootstrap (no application resources)"
+
+# IAM and the OIDC provider are account-global resources. Deploy only after
+# confirming the account supports advanced IAM features and no provider or
+# named roles already exist with these identities.
+Resources:
+  GitHubOIDCProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  CloudFormationExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudOps-CfnExecution-dev
+      Description: "CloudFormation execution role for the CloudOps dev table"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: CloudOpsDevDynamoDB
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageCloudOpsTables
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:DescribeTable
+                  - dynamodb:UpdateTable
+                  - dynamodb:DeleteTable
+                Resource: !Sub "arn:${AWS::Partition}:dynamodb:eu-north-1:${AWS::AccountId}:table/CloudOpsTasks-dev"
+
+  GitHubDeploymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudOps-GitHubDeploy-dev
+      Description: "Restricted GitHub Actions OIDC role for the CloudOps dev environment"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowGitHubDevEnvironment
+            Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOIDCProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:iDunklet/cloudops-platform:environment:dev"
+      Policies:
+        - PolicyName: CloudOpsDevDeployment
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageDevCloudFormationStack
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateStack
+                  - cloudformation:UpdateStack
+                  - cloudformation:DescribeStacks
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:eu-north-1:${AWS::AccountId}:stack/CloudOps-dev/*"
+              - Sid: PassDevExecutionRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt CloudFormationExecutionRole.Arn
+                Condition:
+                  StringEquals:
+                    "iam:PassedToService": cloudformation.amazonaws.com
+
+Outputs:
+  GitHubOIDCProviderArn:
+    Description: "GitHub Actions OIDC identity provider ARN"
+    Value: !Ref GitHubOIDCProvider
+  GitHubDeploymentRoleArn:
+    Description: "Dev GitHub Actions role ARN"
+    Value: !GetAtt GitHubDeploymentRole.Arn
+  CloudFormationExecutionRoleArn:
+    Description: "Dev CloudFormation execution role ARN"
+    Value: !GetAtt CloudFormationExecutionRole.Arn

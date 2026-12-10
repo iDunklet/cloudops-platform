@@ -26,7 +26,11 @@ def main() -> int:
     checks = [
         (
             "CloudFormation lint",
-            [cfn_lint, "infrastructure/template.yaml"],
+            [
+                cfn_lint,
+                "infrastructure/template.yaml",
+                "infrastructure/bootstrap/iam-dev.yaml",
+            ],
         ),
         (
             "IAM security validation",

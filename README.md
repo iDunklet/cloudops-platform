@@ -419,6 +419,10 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 - [ ] Optionally prototype a read-only CI/CD failure investigator after AWS deployment and operations milestones.
 - [ ] Publish portfolio evidence and a certification-domain coverage map.
 
+## AI-assisted engineering context
+
+This repository includes [shared agent instructions](AGENTS.md), an [AI context index](docs/ai-context/README.md), a [simulated LLM Council review protocol](docs/ai-context/LLM_COUNCIL.md), and a [ChatGPT project setup guide](docs/ai-context/CHATGPT_PROJECT_SETUP.md). Technical truth comes from current files and verified CI/PR evidence, not from stale snapshots.
+
 ## Engineering approach
 
 CloudOps Platform is built through small feature branches, meaningful commits, automated checks, and reviewed pull requests. The emphasis is on **verifiable implementation rather than claims of infrastructure that has not been deployed**.

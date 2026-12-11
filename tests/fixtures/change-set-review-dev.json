@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "mode": "offline-contract-validation",
+  "source": "synthetic-fixture",
+  "approval_status": "not_approved",
+  "change_set_status": "not_created",
+  "aws_api_calls_performed": false,
+  "environment": "dev",
+  "region": "eu-north-1",
+  "stack_name": "CloudOps-dev",
+  "account_id": "123456789012",
+  "change_set_arn": "arn:aws:cloudformation:eu-north-1:123456789012:changeSet/cloudops-dev-example/123e4567-e89b-12d3-a456-426614174000",
+  "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+  "template_sha256": "92af6b745bcf40ddf5065d24c39f575488d275b1fdd0605a36c8c992c5d99a76"
+}

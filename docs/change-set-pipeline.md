@@ -100,6 +100,10 @@ action/resource-level IAM support before writing those policies.
 **No** live `aws cloudformation create-change-set`, describe, execute, AWS
 credentials, or CloudFormation stack deployments have been implemented.
 
+## Offline contract validation (separate PR #46)
+
+A strictly [synthetic review contract and Python validator](change-set-review-contract.md) exercise identity, hash and ARN consistency with **no** AWS authentication or live change set. Success is **not** evidence of independent approval and cannot be used to activate the execution blueprint. The account, status and provenance must be verified against actual AWS evidence in a future separately authorized implementation.
+
 ## References
 
 - [AWS — Update CloudFormation stacks using change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)

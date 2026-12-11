@@ -30,14 +30,14 @@ From the repository root, after installing `requirements-dev.txt`, run:
 
 ```powershell
 $env:PYTHONPATH = "scripts"
-python -m deployment.review_contract \
-    --contract tests/fixtures/change-set-review-dev.json \
-    --expected-account-id 123456789012 \
-    --expected-change-set-arn "arn:aws:cloudformation:eu-north-1:123456789012:changeSet/cloudops-dev-example/123e4567-e89b-12d3-a456-426614174000" \
+python -m deployment.review_contract `
+    --contract tests/fixtures/change-set-review-dev.json `
+    --expected-account-id 123456789012 `
+    --expected-change-set-arn "arn:aws:cloudformation:eu-north-1:123456789012:changeSet/cloudops-dev-example/123e4567-e89b-12d3-a456-426614174000" `
     --expected-commit-sha 0123456789abcdef0123456789abcdef01234567
 ```
 
-**PowerShell:** use a single line or replace each trailing `\` with PowerShell's backtick continuation. The CLI hashes the checked-out template bytes and compares them with the fixture, and compares other fields with **separately supplied expected values**. It prints an explicit **NOT approved** message on success. A changed template requires review and regeneration of the fixture digest; do not bypass the check.
+The CLI hashes the checked-out template bytes and compares them with the fixture, and compares other fields with **separately supplied expected values**. It prints an explicit **NOT approved** message on success. A changed template requires review and regeneration of the fixture digest; do not bypass the check.
 
 For automated checks:
 

@@ -1,16 +1,18 @@
-
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ManageDevCloudFormationStack",
+      "Sid": "PrepareDevChangeSet",
       "Effect": "Allow",
       "Action": [
-        "cloudformation:CreateStack",
-        "cloudformation:UpdateStack",
-        "cloudformation:DescribeStacks"
+        "cloudformation:CreateChangeSet"
       ],
-      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*"
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*",
+      "Condition": {
+        "StringEquals": {
+          "cloudformation:RoleArn": "arn:aws:iam::123456789012:role/CloudOps-CfnExecution-dev"
+        }
+      }
     },
     {
       "Sid": "PassDevExecutionRole",
@@ -22,6 +24,15 @@
           "iam:PassedToService": "cloudformation.amazonaws.com"
         }
       }
+    },
+    {
+      "Sid": "InspectDevChangeSet",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStacks"
+      ],
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*"
     }
   ]
 }

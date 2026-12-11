@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: "CloudOps Platform - dev IAM bootstrap (no application resources)"
 
-# IAM and the OIDC provider are account-global resources. Deploy only after
-# confirming the account supports advanced IAM features and no provider or
-# named roles already exist with these identities.
+# OFFLINE DESIGN ONLY. IAM and OIDC are account-global resources.
+# Do not deploy until the AWS Free Plan/project restriction, billing,
+# existing identity resources and enforceable GitHub approvals are verified.
 Resources:
   GitHubOIDCProvider:
     Type: AWS::IAM::OIDCProvider
@@ -38,11 +38,12 @@ Resources:
                   - dynamodb:DeleteTable
                 Resource: !Sub "arn:${AWS::Partition}:dynamodb:eu-north-1:${AWS::AccountId}:table/CloudOpsTasks-dev"
 
+  # PREPARER: can describe and create change sets, but cannot execute them.
   GitHubDeploymentRole:
     Type: AWS::IAM::Role
     Properties:
       RoleName: CloudOps-GitHubDeploy-dev
-      Description: "Restricted GitHub Actions OIDC role for the CloudOps dev environment"
+      Description: "GitHub dev OIDC role for change-set preparation only"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -56,17 +57,18 @@ Resources:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
                 "token.actions.githubusercontent.com:sub": "repo:iDunklet/cloudops-platform:environment:dev"
       Policies:
-        - PolicyName: CloudOpsDevDeployment
+        - PolicyName: CloudOpsDevChangeSetPreparation
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ManageDevCloudFormationStack
+              - Sid: PrepareDevChangeSet
                 Effect: Allow
                 Action:
-                  - cloudformation:CreateStack
-                  - cloudformation:UpdateStack
-                  - cloudformation:DescribeStacks
+                  - cloudformation:CreateChangeSet
                 Resource: !Sub "arn:${AWS::Partition}:cloudformation:eu-north-1:${AWS::AccountId}:stack/CloudOps-dev/*"
+                Condition:
+                  StringEquals:
+                    "cloudformation:RoleArn": !GetAtt CloudFormationExecutionRole.Arn
               - Sid: PassDevExecutionRole
                 Effect: Allow
                 Action: iam:PassRole
@@ -74,14 +76,61 @@ Resources:
                 Condition:
                   StringEquals:
                     "iam:PassedToService": cloudformation.amazonaws.com
+              - Sid: InspectDevChangeSet
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:DescribeStacks
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:eu-north-1:${AWS::AccountId}:stack/CloudOps-dev/*"
+
+  # EXECUTOR: a different GitHub environment and role. This IAM policy
+  # alone does not establish an enforced post-inspection human approval.
+  GitHubChangeSetExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudOps-GitHubExecute-dev
+      Description: "GitHub approved dev change-set execution role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowApprovedDevChangeSetEnvironment
+            Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOIDCProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:iDunklet/cloudops-platform:environment:dev-change-set-approval"
+      Policies:
+        - PolicyName: CloudOpsDevChangeSetExecution
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ExecuteNamedDevChangeSet
+                Effect: Allow
+                Action: cloudformation:ExecuteChangeSet
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:eu-north-1:${AWS::AccountId}:stack/CloudOps-dev/*"
+                Condition:
+                  StringLike:
+                    "cloudformation:ChangeSetName": "cloudops-dev-*"
+              - Sid: InspectDevChangeSet
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:DescribeStacks
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:eu-north-1:${AWS::AccountId}:stack/CloudOps-dev/*"
 
 Outputs:
   GitHubOIDCProviderArn:
     Description: "GitHub Actions OIDC identity provider ARN"
     Value: !Ref GitHubOIDCProvider
   GitHubDeploymentRoleArn:
-    Description: "Dev GitHub Actions role ARN"
+    Description: "Dev GitHub Actions change-set preparer role ARN"
     Value: !GetAtt GitHubDeploymentRole.Arn
+  GitHubChangeSetExecutionRoleArn:
+    Description: "Dev GitHub Actions change-set executor role ARN"
+    Value: !GetAtt GitHubChangeSetExecutionRole.Arn
   CloudFormationExecutionRoleArn:
     Description: "Dev CloudFormation execution role ARN"
     Value: !GetAtt CloudFormationExecutionRole.Arn

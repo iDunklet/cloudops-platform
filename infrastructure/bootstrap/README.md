@@ -1,38 +1,84 @@
 # Development IAM bootstrap (design and validation only)
 
-`iam-dev.yaml` describes **three account-level IAM resources**:
+`iam-dev.yaml` describes **four IAM resources**:
 
-1. An AWS IAM OIDC provider for GitHub Actions (`sts.amazonaws.com` audience).
-2. `CloudOps-CfnExecution-dev`, trusted by CloudFormation, with permissions limited to the `CloudOpsTasks-dev` DynamoDB table in `eu-north-1`.
-3. `CloudOps-GitHubDeploy-dev`, trusted only for `repo:iDunklet/cloudops-platform:environment:dev`, with narrowly scoped stack and `iam:PassRole` permissions.
+1. `GitHubOIDCProvider`: GitHub Actions OIDC provider (`sts.amazonaws.com` audience).
+2. `CloudOps-CfnExecution-dev`: AWS CloudFormation service role limited to
+   the `CloudOpsTasks-dev` DynamoDB table in `eu-north-1`.
+3. `CloudOps-GitHubDeploy-dev`: GitHub `dev` environment **preparer**. It
+   can create and inspect change sets for `CloudOps-dev`, specifying only the
+   designated CloudFormation service role. It can pass only that service role
+   and **cannot execute change sets or directly create/update stacks**.
+4. `CloudOps-GitHubExecute-dev`: GitHub
+   `dev-change-set-approval` environment **executor**. It can inspect and
+   execute change sets named `cloudops-dev-*` on the `CloudOps-dev` stack,
+   but **cannot create change sets, pass roles or directly update stacks**.
 
-The GitHub deployment policy intentionally mirrors the current repository JSON policy. **It is not yet a complete CloudFormation change-set workflow policy**: change-set actions, resource scoping, and a separate post-inspection approval gate still need design and review.
+The JSON IAM policy fixtures under `infrastructure/iam/` intentionally mirror
+the YAML template and are checked by offline parity and privilege tests.
+
+## Important limits of the design
+
+**The roles alone do not prove a change set was reviewed or approved.**
+The executor's IAM condition narrows the name namespace, **not the exact
+approved change-set ARN**. A future executor must bind a human approval to
+the exact stack, account, region, change-set ID, source commit and template
+fingerprint, verify them again after approval, and fail closed on mismatches.
+
+A GitHub `environment:` setting and different OIDC `sub` values alone are
+**not** an enforceable human review gate. GitHub required reviewers on private
+repositories are plan-dependent and may not be available. Verify the actual
+repository's protection settings and use a separately controlled approval
+mechanism if reviewers are unsupported; do not activate the executor otherwise.
+
+CloudFormation IAM resource and condition-key behavior must be verified with
+the intended account and **IAM simulation or controlled test** before a live
+workflow is enabled. In particular, `cloudformation:RoleArn` is required on
+`CreateChangeSet`; the eventual preparer workflow must specify that ARN.
+The `cloudformation:ChangeSetName` condition restricts the executor to the
+`cloudops-dev-*` namespace, but does not bind it to a reviewed change set.
+Additional IAM permissions may be needed for first-time stack creation,
+tagging, progress reporting or complete change-set inspection; do not broaden
+to `*` to bypass a failing API call.
 
 ## Current safety boundary
 
-- **No AWS resources are provisioned by adding this file.** The current GitHub Actions deployment workflow remains simulation-only and does not request AWS credentials.
-- `AWS::AccountId` and `AWS::Partition` resolve only when CloudFormation deploys the template. The existing JSON IAM policy fixtures still use the placeholder account ID `123456789012`; they are not ready for deployment.
-- IAM roles and OIDC identity providers are account-wide resources. Before creating them, confirm that **no matching OIDC provider or named roles already exist**. Duplicate provider URLs or role names can make deployment fail.
-- The AWS Free plan previously showed advanced IAM features as unavailable. **Do not activate advanced features or upgrade** just to deploy this bootstrap template; resolve the account/project access and billing conditions first.
-- Future deployment requires an authorized bootstrap identity, a reviewed CloudFormation change set, and `CAPABILITY_NAMED_IAM` for the named roles. A GitHub OIDC deployment role cannot create itself before it exists.
-- In GitHub, the `dev` Environment must restrict deployable branches and, if available, require reviewers. The trusted OIDC `sub` claim alone is not a branch restriction.
-- This template does **not** create a DynamoDB table. The separate `infrastructure/template.yaml` defines the application table, with `Retain` policies that can leave billable resources after stack deletion.
+- **No AWS resources are provisioned by this repository change.** GitHub's
+  real deployment workflow is still simulation-only, and the change-set
+  blueprint under `docs/blueprints/` remains inactive.
+- `AWS::AccountId` and `AWS::Partition` resolve only on CloudFormation
+  deployment. JSON IAM policy fixtures use **placeholder**
+  `123456789012`, not a real AWS account ID.
+- IAM roles and OIDC identity providers are account-global. Check for an
+  existing GitHub OIDC provider and role-name conflicts before provisioning.
+- The AWS Free Plan project / IAM advanced-feature restriction remains
+  unresolved. **Do not upgrade, activate paid features or provision anything**
+  until AWS Support and the billing administrator confirm a safe path.
+- Eventual bootstrap requires an authorized identity and
+  `CAPABILITY_NAMED_IAM`; the GitHub OIDC role cannot bootstrap itself.
+- A GitHub Environment's `sub` trust condition is **not** a branch restriction.
+  Verify branch restrictions and independent approval controls before use.
+- The application DynamoDB template uses `Retain`; orphaned resources can
+  continue to incur charges after stack deletion.
 
 ## Local validation
 
-After installing `requirements-dev.txt`, run:
+After installing `requirements-dev.txt`:
 
 ```powershell
 cfn-lint infrastructure/bootstrap/iam-dev.yaml
 $env:PYTHONPATH = "scripts"
-python -m unittest scripts.test_iam_bootstrap -v
+python -m unittest tests.iam.test_iam_bootstrap tests.iam.test_policy_parity tests.iam.test_dev_role_separation -v
+python scripts/validate_iam.py
 ```
 
-The infrastructure CI job also lints both the application and bootstrap templates, and IAM CI runs the new regression tests. On Windows devices that block the `cfn-lint.exe` launcher, rely on GitHub Actions CI and do not weaken application-control policies to run it.
+The CI workflows lint the bootstrap template and run the complete test suite.
+If Windows Application Control blocks `cfn-lint.exe`, rely on the CI lint job
+without disabling system protections.
 
 ## References
 
 - [CloudFormation IAM role resource](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-role.html)
-- [CloudFormation IAM OIDC provider resource](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-oidcprovider.html)
-- [CloudFormation capabilities for IAM](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-template.html)
-- [AWS bootstrap plan](../../docs/aws-bootstrap-design.md)
+- [AWS CloudFormation IAM action and condition-key reference](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudformation.html)
+- [GitHub deployment environment availability](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+- [CloudOps change-set architecture](../../docs/change-set-pipeline.md)

@@ -82,7 +82,7 @@ flowchart TD
     CFN --> VERIFY[Deployment verification and rollback controls]
 ```
 
-An [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies how we will separate preparation, human approval, and execution when AWS account access is available.
+The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions now exist as code**, with distinct OIDC environment trust policies; neither has been provisioned and no approval enforcement or AWS deployment is active.
 
 IAM permissions and OIDC trust policies are already maintained and tested **as repository files**. The corresponding AWS roles, identity provider, deployment integration, and infrastructure stacks have **not** been provisioned by this project.
 
@@ -94,7 +94,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | Environment configuration | `dev` and `prod` parameters and environment-specific IAM policy definitions |
 | Cost-aware table definition | DynamoDB `PAY_PER_REQUEST` billing mode; retention policies specified in the template |
 | Infrastructure validation | `cfn-lint` in CI and local checks |
-| IAM security automation | Project-specific SEC001–SEC007 checks, IAM trust validation, and OIDC tests |
+| IAM security automation | Project-specific SEC001–SEC008 checks, IAM trust validation, and OIDC role-separation tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
 | Automated tests | Python unit, CLI integration, IAM parity, and workflow security tests (see CI for the current count) |
@@ -278,7 +278,7 @@ Security controls are defined and tested before any real AWS access is introduce
 
 - **Least privilege:** CloudFormation and `iam:PassRole` permissions are restricted to expected operations and role resources.
 - **Environment separation:** Distinct `dev` and `prod` IAM policy definitions and OIDC trust policies.
-- **Separation of duties:** Deployment-role policy design is separate from the CloudFormation execution-role policy design.
+- **Separation of duties:** Dev change-set preparation, post-review execution and CloudFormation service permissions have distinct role definitions. Approval enforcement is **not** implemented yet.
 - **Temporary credentials (planned):** GitHub OIDC is intended to replace long-lived AWS access keys when AWS deployment integration is implemented.
 - **Defense in depth:** Repository checks, unit tests, trust-policy validation, and review processes complement each other.
 
@@ -293,6 +293,7 @@ Security controls are defined and tested before any real AWS access is introduce
 | SEC005 | Validate required CloudFormation stack permissions |
 | SEC006 | Validate required `iam:PassRole` permissions and service restrictions |
 | SEC007 | Reject unsafe IAM policy structures and unexpected CloudFormation execution-role trust |
+| SEC008 | Enforce non-overlapping dev change-set preparation and execution IAM policies |
 
 OIDC trust-policy checks additionally validate the expected provider, GitHub repository, environment, audience, and STS action.
 

@@ -33,12 +33,13 @@ is required before any AWS API integration.
 
 1. **Prepare** — manually triggered on reviewed `main` for `dev` only.
    Authenticate through GitHub OIDC with the `dev` subject, using the
-   account's role `CloudOps-GitHubDeploy-dev` **after its permissions are
-   reviewed and changed to a preparer-only policy**. Restrict its CloudFormation
-   actions to create/describe change sets for `CloudOps-dev`, along with
-   carefully scoped supporting actions. **Remove** direct `CreateStack`,
-   `UpdateStack`, and any `ExecuteChangeSet` capability so it cannot bypass
-   review. Preserve narrowly scoped `iam:PassRole` where required.
+   account's **as-code** preparer role `CloudOps-GitHubDeploy-dev` (not
+   provisioned). The offline IAM policies restrict its CloudFormation actions
+   to preparing and inspecting change sets for `CloudOps-dev`, with a
+   specific CloudFormation execution-role ARN and scoped `iam:PassRole`.
+   They do not grant direct `CreateStack`, `UpdateStack` or
+   `ExecuteChangeSet`. This policy still needs live IAM authorization checks
+   before provisioning.
 2. **Inspect** — use `DescribeChangeSet` and pagination (and relevant
    CloudFormation read APIs) to capture the complete proposed resource actions,
    replacement risks, stack/change-set ARN, account, region, originating commit
@@ -48,24 +49,29 @@ is required before any AWS API integration.
 3. **Approve** — have a human inspect the actual AWS change set **before**
    authorizing execution. Configure an environment named
    `dev-change-set-approval` with branch restrictions and required reviewers
-   *if supported by the repository plan*. Merely writing an
-   `environment:` field **does not prove review enforcement**.
+   *if supported by the repository plan*. GitHub required reviewers may be
+   unavailable on private repositories. Merely writing an `environment:`
+   field **does not prove review enforcement**; the future real executor
+   must remain disabled until an enforceable review mechanism is verified.
 4. **Execute** — a separate role, with trust restricted to
    `repo:iDunklet/cloudops-platform:environment:dev-change-set-approval`,
-   may execute only the expected change set/stack. This role does not exist
-   today. The execution job must check AWS account, region, exact change-set
-   ARN, stack, change-set status and template/commit provenance **again**,
+   is defined in `iam-dev.yaml` as `CloudOps-GitHubExecute-dev` but
+   **has not been provisioned**. Its IAM condition limits execution to
+   `cloudops-dev-*` change sets on `CloudOps-dev`, **not** to the exact
+   reviewed change set. The execution job must check AWS account, region,
+   exact change-set ARN, stack, change-set status and template/commit provenance **again**,
    and fail closed if anything differs. Never choose "latest" change set
    based on untrusted inputs. Record final stack status and operation ID.
 
-**Important:** The existing `infrastructure/bootstrap/iam-dev.yaml` grants
-the GitHub role `CreateStack`, `UpdateStack` and `DescribeStacks`. It
-**does not** grant `CreateChangeSet`, `DescribeChangeSet` or
-`ExecuteChangeSet`. PR #40 does **not** broaden those permissions or activate
-AWS access. A separate reviewed IAM change must remove direct deployment
-capabilities, add narrowly scoped preparer permissions, and define the
-execution-only role and trust policy. Verify AWS CloudFormation's
-action/resource-level IAM support before writing those policies.
+**PR #44 update:** `infrastructure/bootstrap/iam-dev.yaml` now
+defines separate preparer and executor OIDC roles. The preparer has
+`CreateChangeSet`/`DescribeChangeSet` and conditional `iam:PassRole`,
+but not `ExecuteChangeSet` or direct stack mutations. The executor has
+`ExecuteChangeSet` scoped to the dev stack and `cloudops-dev-*` namespace,
+but cannot prepare a change set or pass roles. These are **offline definitions**
+only. Verify CloudFormation's exact action, condition-key and dependent
+permission behavior in the authorized account before activation.
+**A naming restriction is not a human approval mechanism.**
 
 ## Prerequisites before activation
 
@@ -76,7 +82,8 @@ action/resource-level IAM support before writing those policies.
 - The GitHub `dev` and `dev-change-set-approval` environments are configured
   with appropriate branch restrictions; required reviewers are verified as
   *available and enforced* for the repository.
-- Two distinct restricted roles and their OIDC trust subjects are deployed.
+- Two distinct restricted roles and their OIDC trust subjects are provisioned
+  only after AWS and GitHub account eligibility is confirmed.
   Exact CloudFormation change-set resource ARNs and any necessary
   `iam:PassRole` permissions have been reviewed.
 - A secure handoff binds the preparer output to the **exact** execution
@@ -88,14 +95,15 @@ action/resource-level IAM support before writing those policies.
 - Only a separate, explicitly authorized PR enables the actual workflow.
   Enabling a role or workflow is **not** an instruction to deploy immediately.
 
-## What's implemented in this PR
+## What's implemented (PR #40 blueprint plus PR #44 IAM roles)
 
 - A checked-in non-active YAML architecture scaffold showing the two jobs,
   manual `dev` trigger, OIDC token scope per job, distinct GitHub
   environments, and fail-closed guards.
 - Automated regression tests that assert this blueprint stays inactive and
   cannot silently obtain credentials or deploy infrastructure.
-- Documentation of missing IAM permissions and the required approval design.
+- A separate, reviewed PR #44 supplies offline preparer/executor IAM role
+  definitions and regression tests, without enabling the approval gate.
 
 **No** live `aws cloudformation create-change-set`, describe, execute, AWS
 credentials, or CloudFormation stack deployments have been implemented.

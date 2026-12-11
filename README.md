@@ -97,6 +97,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | IAM security automation | Project-specific SEC001–SEC007 checks, IAM trust validation, and OIDC tests |
 | Deployment plan generation | Environment-specific, simulation-only JSON plan |
 | Deployment plan validation | Plan consistency checks against template, region, environment, stack, role, and resource naming |
+| Offline change-set review contract | Synthetic metadata format and fail-closed identity/fingerprint checks ([design](docs/change-set-review-contract.md)); **not** AWS review or approval |
 | Automated tests | Python unit, CLI integration, IAM parity, and workflow security tests (see CI for the current count) |
 | Deployment simulation | Manual GitHub Actions workflow, dev-only offline preview, gated artifact upload, and run summary; a manual `dev` run and its two JSON artifacts have been verified |
 | Developer experience | Shared pinned dependencies and one-command local validation |

@@ -11,7 +11,7 @@ This document describes the **implemented code**, not a live AWS deployment.
 | `infrastructure/iam/` | JSON IAM trust / permission policy fixtures |
 | `scripts/shared/config.py` | AWS region, environment allowlist, naming, repository paths |
 | `scripts/shared/cloudformation.py` | CloudFormation-aware YAML parser and source bytes |
-| `scripts/deployment/` | Build and validate simulation plans; produce offline preview |
+| `scripts/deployment/` | Build/validate simulation plans, generate offline previews and validate synthetic dev review contracts (no AWS) |
 | `scripts/iam_checks/` | Specialized IAM and OIDC policy validators |
 | `scripts/validate_iam.py` | CLI orchestration for JSON policy checks |
 | `scripts/check.py` | Local validation runner, no AWS access |

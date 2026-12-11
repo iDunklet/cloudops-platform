@@ -31,6 +31,10 @@ security protections**. The local checker reports the failure and continues
 other checks, while still returning a nonzero exit code. GitHub CI runs lint
 on its hosted environment.
 
+## AI-assisted contributions
+
+Agent contributors should read [AGENTS.md](AGENTS.md) and the [context index](docs/ai-context/README.md), verify current repository facts, and preserve the documented deployment-simulation boundary. Documentation changes should be checked for link validity, stale status statements and accidental disclosure of secrets or personal information. Update milestone context only when something meaningful changes; the [ChatGPT setup](docs/ai-context/CHATGPT_PROJECT_SETUP.md) is a separate, optional user-interface configuration.
+
 ## Change workflow
 
 1. Branch from the latest `main`.

@@ -1,9 +1,24 @@
-# Current state
+# Current state — dated checkpoint
 
-Snapshot: 2026-12-11, main observed at PR #44 base b8b3048780fe3db32c6e681afd0802d10d390f68. Reverify before use.
+**Last verified:** 2026-12-11. **This is not live status.** Recheck GitHub, CI, branch history and AWS evidence for each new task.
 
-Main README documents offline CloudFormation and IAM validation, SEC001–SEC007, Python tests, simulation plans and dev-only offline previews, plus an inactive change-set blueprint. No live AWS deployment is claimed.
+## Observed at checkpoint
 
-[PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) was open and unmerged when checked. It proposes separate dev preparer/executor roles, SEC008 and 117 expected tests. Actual CI results not verified. Do not treat these changes as merged or deployed.
+| Area | Evidence and status |
+| --- | --- |
+| Mainline baseline | `main` was the target of PR #44 and PR #45; both were created from base commit `b8b3048780fe3db32c6e681afd0802d10d390f68`. |
+| Validation and deployments | [README](../../README.md) documents CloudFormation lint, IAM checks, Python tests, simulation plans and dev-only offline previews. It **does not claim live AWS deployment**. |
+| [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) | **Open, unmerged when checked.** Proposes distinct dev change-set preparer/executor roles and SEC008. It lists 117 *expected* tests; do not infer actual CI or AWS activation. |
+| [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45) | Documentation-context PR under review. Its initial head `6cd7419` had two successful GitHub Actions runs; newer commits require new verification. |
+| Repository access | GitHub repository metadata showed **public** visibility. PR #44 body described it as private, so recheck current visibility and GitHub approval capabilities. |
 
-Blockers: AWS account readiness and billing verification; enforceable independent approval bound to the exact inspected change set, template digest, commit, account and region; IAM behavior verification. Repository metadata reports public visibility; PR #44 description says private. Recheck visibility and approval eligibility before activation.
+## Blockers to live deployment
+
+- Confirm AWS account access, service availability, billing controls and cost exposure.
+- Verify independent approval is **enforced** for the selected GitHub configuration.
+- Bind any future execution authorization to the exact inspected change set, template hash, commit, AWS account and region.
+- Validate IAM behavior and review an explicitly authorized activation PR; existing IAM files are **offline definitions only**.
+
+## Refresh checklist
+
+Before relying on this page: open relevant PRs, fetch current head/default branch, inspect actual CI, compare implemented files and verify any real AWS deployment separately. Update this checkpoint at milestones, not after every chat turn.

@@ -17,10 +17,35 @@ AWS_ACCOUNT_ID = "123456789012"
 GITHUB_REPOSITORY = "iDunklet/cloudops-platform"
 OIDC_PROVIDER = "token.actions.githubusercontent.com"
 
+# Production is still a separate offline policy fixture (not deployed).
 STACK_ACTIONS = {
     "cloudformation:CreateStack",
     "cloudformation:UpdateStack",
     "cloudformation:DescribeStacks",
+}
+
+DEV_PREPARER_FILE = "github-dev-deployment-permissions.json"
+DEV_EXECUTOR_FILE = "github-dev-execute-permissions.json"
+
+DEV_PREPARER_ACTIONS = [
+    frozenset({"cloudformation:CreateChangeSet"}),
+    frozenset({
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStacks",
+    }),
+]
+DEV_EXECUTOR_ACTIONS = [
+    frozenset({"cloudformation:ExecuteChangeSet"}),
+    frozenset({
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStacks",
+    }),
+]
+
+EXPECTED_STACK_ACTION_GROUPS = {
+    DEV_PREPARER_FILE: DEV_PREPARER_ACTIONS,
+    DEV_EXECUTOR_FILE: DEV_EXECUTOR_ACTIONS,
+    "github-prod-deployment-permissions.json": [frozenset(STACK_ACTIONS)],
 }
 
 EXPECTED_STACK_ARNS = {
@@ -30,6 +55,7 @@ EXPECTED_STACK_ARNS = {
     )
     for env in ENVIRONMENTS
 }
+EXPECTED_STACK_ARNS[DEV_EXECUTOR_FILE] = EXPECTED_STACK_ARNS[DEV_PREPARER_FILE]
 
 EXPECTED_PASSROLE_ARNS = {
     f"github-{env}-deployment-permissions.json": (

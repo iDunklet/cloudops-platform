@@ -10,7 +10,11 @@ from iam_checks.common import (
     validate_common_rules,
     validate_statement_shape,
 )
-from iam_checks.config import IAM_DIRECTORY
+from iam_checks.config import (
+    DEV_EXECUTOR_FILE,
+    DEV_PREPARER_FILE,
+    IAM_DIRECTORY,
+)
 from iam_checks.cloudformation import (
     require_cloudformation_permissions,
     validate_cloudformation_statement,
@@ -21,6 +25,7 @@ from iam_checks.passrole import (
     validate_passrole_statement,
 )
 from iam_checks.oidc import validate_oidc_trust
+from iam_checks.separation import validate_dev_role_separation
 
 
 def validate_policy(file_path):
@@ -47,8 +52,13 @@ def validate_policy(file_path):
     if filename in (
         "github-dev-trust-policy.json",
         "github-prod-trust-policy.json",
+        "github-dev-execute-trust-policy.json",
     ):
-        environment = "dev" if "-dev-" in filename else "prod"
+        environment = (
+            "dev-change-set-approval"
+            if filename == "github-dev-execute-trust-policy.json"
+            else ("dev" if "-dev-" in filename else "prod")
+        )
         return validate_oidc_trust(policy, environment)
 
     statements = policy.get("Statement")
@@ -103,6 +113,8 @@ def validate_policy(file_path):
     errors.extend(
         require_passrole_permissions(filename, found_passrole)
     )
+    if filename in (DEV_PREPARER_FILE, DEV_EXECUTOR_FILE):
+        errors.extend(validate_dev_role_separation(filename, policy))
 
     return errors
 

@@ -1,4 +1,4 @@
-"""Guard the dev IAM CloudFormation bootstrap against JSON policy drift."""
+"""Prevent policy drift between JSON fixtures and dev bootstrap YAML."""
 
 import json
 import unittest
@@ -17,7 +17,7 @@ def policy_file(relative_path):
 
 
 def resolve_arn(value):
-    """Expand CloudFormation pseudo parameters to existing offline IAM fixtures."""
+    """Expand offline pseudo-parameters without contacting AWS."""
     return (
         value.replace("${AWS::Partition}", "aws")
         .replace("${AWS::AccountId}", AWS_ACCOUNT_ID)
@@ -30,6 +30,7 @@ class TestDevIAMPolicyParity(unittest.TestCase):
     def setUpClass(cls):
         cls.resources = load_workflow_yaml(BOOTSTRAP)["Resources"]
         cls.github = cls.resources["GitHubDeploymentRole"]["Properties"]
+        cls.executor = cls.resources["GitHubChangeSetExecutionRole"]["Properties"]
         cls.execution = cls.resources["CloudFormationExecutionRole"]["Properties"]
 
     def test_execution_role_trust_matches_json(self):
@@ -52,7 +53,7 @@ class TestDevIAMPolicyParity(unittest.TestCase):
         self.assertEqual(set(actual["Action"]), set(expected["Action"]))
         self.assertEqual(resolve_arn(actual["Resource"]), expected["Resource"])
 
-    def test_github_oidc_conditions_match_json(self):
+    def test_preparer_oidc_conditions_match_json(self):
         expected = policy_file(
             "github-deployment/github-dev-trust-policy.json"
         )["Statement"][0]
@@ -71,16 +72,30 @@ class TestDevIAMPolicyParity(unittest.TestCase):
         )
         self.assertEqual(provider["ClientIdList"], ["sts.amazonaws.com"])
 
-    def test_github_deployment_permissions_match_json(self):
+    def test_preparer_permissions_match_json(self):
         expected = policy_file(
             "github-deployment/github-dev-deployment-permissions.json"
         )["Statement"]
         actual = self.github["Policies"][0]["PolicyDocument"]["Statement"]
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(set(actual[0]["Action"]), set(expected[0]["Action"]))
-        self.assertEqual(resolve_arn(actual[0]["Resource"]), expected[0]["Resource"])
-        self.assertEqual(actual[1]["Action"], expected[1]["Action"])
-        self.assertEqual(actual[1]["Condition"], expected[1]["Condition"])
+        self.assertEqual(len(actual), len(expected))
+        for index in (0, 1, 2):
+            self.assertEqual(actual[index]["Sid"], expected[index]["Sid"])
+            self.assertEqual(actual[index]["Action"], expected[index]["Action"])
+            self.assertEqual(actual[index]["Effect"], expected[index]["Effect"])
+            if index != 1:
+                self.assertEqual(
+                    resolve_arn(actual[index]["Resource"]),
+                    expected[index]["Resource"],
+                )
+        self.assertEqual(actual[0]["Resource"], actual[2]["Resource"])
+        self.assertEqual(
+            actual[0]["Condition"]["StringEquals"]["cloudformation:RoleArn"],
+            "CloudFormationExecutionRole.Arn",
+        )
+        self.assertEqual(
+            expected[0]["Condition"]["StringEquals"]["cloudformation:RoleArn"],
+            expected[1]["Resource"],
+        )
         self.assertEqual(
             actual[1]["Resource"], "CloudFormationExecutionRole.Arn"
         )
@@ -89,6 +104,33 @@ class TestDevIAMPolicyParity(unittest.TestCase):
             f"arn:aws:iam::{AWS_ACCOUNT_ID}:role/"
             + self.execution["RoleName"],
         )
+        self.assertEqual(actual[1]["Condition"], expected[1]["Condition"])
+
+    def test_executor_oidc_conditions_match_json(self):
+        expected = policy_file(
+            "github-deployment/github-dev-execute-trust-policy.json"
+        )["Statement"][0]
+        actual = self.executor["AssumeRolePolicyDocument"]["Statement"][0]
+        self.assertEqual(actual["Effect"], expected["Effect"])
+        self.assertEqual(actual["Sid"], expected["Sid"])
+        self.assertEqual(actual["Action"], expected["Action"])
+        self.assertEqual(actual["Condition"], expected["Condition"])
+        self.assertEqual(
+            actual["Principal"]["Federated"], "GitHubOIDCProvider"
+        )
+
+    def test_executor_permissions_match_json(self):
+        expected = policy_file(
+            "github-deployment/github-dev-execute-permissions.json"
+        )["Statement"]
+        actual = self.executor["Policies"][0]["PolicyDocument"]["Statement"]
+        self.assertEqual(len(actual), 2)
+        for found, wanted in zip(actual, expected):
+            self.assertEqual(found["Sid"], wanted["Sid"])
+            self.assertEqual(found["Effect"], wanted["Effect"])
+            self.assertEqual(found["Action"], wanted["Action"])
+            self.assertEqual(resolve_arn(found["Resource"]), wanted["Resource"])
+            self.assertEqual(found.get("Condition"), wanted.get("Condition"))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,9 @@
 **Issue:** HUG-9  
 **Repository:** `iDunklet/cloudops-platform`  
 **Target region:** `eu-north-1`  
-**Status:** Design only — no AWS resources or identities are provisioned by this document.
+**Status:** Historical HUG-9 design; no AWS resources are provisioned.
+
+> **Update:** PR #44 adds offline dev preparer/executor IAM definitions and tests. The older permission descriptions below are retained as a historical baseline. See [current change-set architecture](change-set-pipeline.md) and [bootstrap README](../infrastructure/bootstrap/README.md) for the latest as-code design.
 
 ## 1. Goal and boundaries
 

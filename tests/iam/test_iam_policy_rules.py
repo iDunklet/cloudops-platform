@@ -14,6 +14,7 @@ from iam_checks.config import (
     STACK_ACTIONS,
 )
 from validate_iam import validate_policy
+from iam_checks.separation import expected_dev_preparer_policy
 
 
 class TestIAMPolicyRules(unittest.TestCase):
@@ -36,6 +37,9 @@ class TestIAMPolicyRules(unittest.TestCase):
     def valid_statements(self, environment="dev"):
         """Build the expected CloudFormation and PassRole statements."""
         filename = f"github-{environment}-deployment-permissions.json"
+
+        if environment == "dev":
+            return copy.deepcopy(expected_dev_preparer_policy()["Statement"])
 
         return [
             {
@@ -148,7 +152,7 @@ class TestIAMPolicyRules(unittest.TestCase):
         self.assert_rule(errors, "SEC005")
 
     def test_requires_cloudformation_permissions(self):
-        statements = self.valid_statements()[1:]
+        statements = [self.valid_statements()[1]]
 
         errors = self.check_deployment("dev", statements)
         self.assert_rule(errors, "SEC005")

@@ -1,0 +1,3 @@
+# Agent instructions
+
+Read [AI context](docs/ai-context/README.md) before significant work. Verify the target branch, current PRs, relevant source and CI evidence. Repository code and verified results outrank historical summaries. Follow CONTRIBUTING.md and the engineering rules. Use the council for significant decisions or when asked with "Consejo:". Start chat replies with a brief English correction and end with a recap. Explain concepts simply and prioritize practical engineering. Never deploy, merge, or change account settings without explicit authorization. Never commit secrets or private chat transcripts. Update affected context documents with each significant PR.

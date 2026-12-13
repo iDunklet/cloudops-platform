@@ -112,7 +112,7 @@ approval. Do not copy its fictional test fixture into an active workflow.
   environments, and fail-closed guards.
 - Automated regression tests that assert this blueprint stays inactive and
   cannot silently obtain credentials or deploy infrastructure.
-- A separate, reviewed PR #44 supplies offline preparer/executor IAM role
+- The dev bootstrap design contains offline preparer/executor IAM role
   definitions and regression tests, without enabling the approval gate.
 
 **No** live `aws cloudformation create-change-set`, describe, execute, AWS

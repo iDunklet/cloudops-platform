@@ -1,28 +1,32 @@
 # Engineering handoff
 
-**Checkpoint:** 2026-12-11. This file is a concise milestone handoff, **not an automatic or per-message conversation log**. Revalidate it when resuming.
+**Checkpoint:** 2026-12-13. `main` at
+`9356c9a3d93d3ddd50988109f61773af665e0f48`.
+Not automatic chat memory; verify new work against GitHub.
 
-## Verified baseline
+## Confirmed progress
 
-- Repository: [iDunklet/cloudops-platform](https://github.com/iDunklet/cloudops-platform); target region `eu-north-1`.
-- At checkpoint, [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) (offline IAM preparation/execution separation) and [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45) (persistent AI context) were **open** and separate.
-- Main README reports **simulation-only**, no AWS resources deployed. Never infer actual deployment from CloudFormation templates or a green CI run.
-- Proposed council is recorded in [LLM_COUNCIL.md](LLM_COUNCIL.md); its reconstruction still needs maintainer agreement.
+- [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44):
+  **merged**, dev change-set IAM preparation/execution separation defined
+  offline, not provisioned. Final PR checks passed.
+- [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45):
+  **merged**, shared agent context and simulated LLM Council.
+- [PR #46](https://github.com/iDunklet/cloudops-platform/pull/46):
+  **merged**, offline synthetic review metadata contract.
+- Target region: `eu-north-1`. No verified AWS deployment or enforced
+  GitHub independent review; AWS Free Plan project reopening remains
+  unresolved.
 
-## When continuing
+## Next actions and approvals
 
-1. Read [AGENTS.md](../../AGENTS.md) and the [context index](README.md).
-2. Fetch latest default-branch commit, relevant PR statuses/diffs and actual workflow runs; compare with [dated current state](CURRENT_STATE.md).
-3. Identify the maintainer's current priority and any authorization boundaries.
-4. Summarize confirmed progress, blockers and next scoped PR step **before making significant changes**.
+1. Read [AGENTS.md](../../AGENTS.md), [AI context](README.md) and
+   current PRs/CI.
+2. Review [HUG-18 post-inspection approval design](../change-set-approval-gate.md).
+   Environment reviewer settings and trustworthy real change-set provenance
+   remain unresolved **blockers**, not configured features.
+3. Prepare HUG-19 offline incident/retained-resource cleanup runbook.
+4. Do not start HUG-10 live AWS activation until AWS Support/cost,
+   independent review, IAM and provenance checks are verified and the
+   maintainer explicitly authorizes each sensitive action.
 
-## Template for the next milestone handoff
-
-- **Verified at (UTC/date + branch/commit):** …
-- **Merged work, with links and checks:** …
-- **Open work and actual CI status:** …
-- **Security, cost and deployment blockers:** …
-- **Immediate next engineering action:** …
-- **Approval required before proceeding:** …
-
-Do not commit credentials, identifying account information or private chat excerpts. Keep temporary discussion notes in the ChatGPT project if appropriate.
+Do not store secrets, account numbers or private support correspondence.

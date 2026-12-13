@@ -83,6 +83,15 @@ permission behavior in the authorized account before activation.
 Its checks do not establish AWS provenance, that any change set exists, or human
 approval. Do not copy its fictional test fixture into an active workflow.
 
+## HUG-18 — proposed secure approval gate (not active)
+
+The [post-inspection approval design](change-set-approval-gate.md) defines
+the exact AWS review manifest, independent human decision, fail-closed status
+checks and reinspection before execution. [ADR 0002](adr/0002-post-inspection-approval-gate.md)
+records the proposed decision. **The repository's actual GitHub environment
+reviewer configuration has not been verified.** Neither this design nor the
+synthetic offline validator authorizes an AWS operation.
+
 ## Prerequisites before activation
 
 - AWS Support confirms a usable project/account and IAM OIDC availability

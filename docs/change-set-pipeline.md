@@ -36,7 +36,8 @@ is required before any AWS API integration.
    account's **as-code** preparer role `CloudOps-GitHubDeploy-dev` (not
    provisioned). The offline IAM policies restrict its CloudFormation actions
    to preparing and inspecting change sets for `CloudOps-dev`, with a
-   specific CloudFormation execution-role ARN and scoped `iam:PassRole`.
+   specific CloudFormation execution-role ARN, a `cloudops-dev-*` change-set
+   naming condition, and scoped `iam:PassRole`.
    They do not grant direct `CreateStack`, `UpdateStack` or
    `ExecuteChangeSet`. This policy still needs live IAM authorization checks
    before provisioning.
@@ -49,8 +50,11 @@ is required before any AWS API integration.
 3. **Approve** — have a human inspect the actual AWS change set **before**
    authorizing execution. Configure an environment named
    `dev-change-set-approval` with branch restrictions and required reviewers
-   *if supported by the repository plan*. GitHub required reviewers may be
-   unavailable on private repositories. Merely writing an `environment:`
+   *if supported by the repository plan*. GitHub metadata showed this repo
+   as **public on 2026-12-13**: required reviewers are generally available
+   for public repositories even on GitHub Free. However, **no independent
+   reviewer or enforced self-review restriction has been verified**.
+   Verify the actual environment and bypass settings. Merely writing an `environment:`
    field **does not prove review enforcement**; the future real executor
    must remain disabled until an enforceable review mechanism is verified.
 4. **Execute** — a separate role, with trust restricted to
@@ -69,9 +73,15 @@ defines separate preparer and executor OIDC roles. The preparer has
 but not `ExecuteChangeSet` or direct stack mutations. The executor has
 `ExecuteChangeSet` scoped to the dev stack and `cloudops-dev-*` namespace,
 but cannot prepare a change set or pass roles. These are **offline definitions**
-only. Verify CloudFormation's exact action, condition-key and dependent
+only. The preparer is also constrained to the same `cloudops-dev-*` namespace.
+Verify CloudFormation's exact action, condition-key and dependent
 permission behavior in the authorized account before activation.
 **A naming restriction is not a human approval mechanism.**
+
+[PR #46](https://github.com/iDunklet/cloudops-platform/pull/46) has merged an
+[offline synthetic metadata review contract](https://github.com/iDunklet/cloudops-platform/blob/main/docs/change-set-review-contract.md).
+Its checks do not establish AWS provenance, that any change set exists, or human
+approval. Do not copy its fictional test fixture into an active workflow.
 
 ## Prerequisites before activation
 

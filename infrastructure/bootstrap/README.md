@@ -6,8 +6,9 @@
 2. `CloudOps-CfnExecution-dev`: AWS CloudFormation service role limited to
    the `CloudOpsTasks-dev` DynamoDB table in `eu-north-1`.
 3. `CloudOps-GitHubDeploy-dev`: GitHub `dev` environment **preparer**. It
-   can create and inspect change sets for `CloudOps-dev`, specifying only the
-   designated CloudFormation service role. It can pass only that service role
+   can create and inspect change sets for `CloudOps-dev`, limiting creation
+   to the `cloudops-dev-*` name prefix and specifying only the designated
+   CloudFormation service role. It can pass only that service role
    and **cannot execute change sets or directly create/update stacks**.
 4. `CloudOps-GitHubExecute-dev`: GitHub
    `dev-change-set-approval` environment **executor**. It can inspect and
@@ -26,15 +27,18 @@ the exact stack, account, region, change-set ID, source commit and template
 fingerprint, verify them again after approval, and fail closed on mismatches.
 
 A GitHub `environment:` setting and different OIDC `sub` values alone are
-**not** an enforceable human review gate. GitHub required reviewers on private
-repositories are plan-dependent and may not be available. Verify the actual
-repository's protection settings and use a separately controlled approval
-mechanism if reviewers are unsupported; do not activate the executor otherwise.
+**not** an enforceable human review gate. Repository metadata confirmed **public** visibility on 2026-12-13, for
+which GitHub generally supports required reviewers on Free. This does **not**
+prove independent reviewers are configured or enforced: verify the actual
+approval environment, reviewer identity, self-approval prevention and bypass
+settings. If this cannot be enforced, do not activate the executor.
 
 CloudFormation IAM resource and condition-key behavior must be verified with
 the intended account and **IAM simulation or controlled test** before a live
-workflow is enabled. In particular, `cloudformation:RoleArn` is required on
-`CreateChangeSet`; the eventual preparer workflow must specify that ARN.
+workflow is enabled. In particular, `cloudformation:RoleArn` and
+`cloudformation:ChangeSetName` conditions restrict `CreateChangeSet`;
+the eventual preparer workflow must provide the designated role ARN and
+use a change-set name starting with `cloudops-dev-`.
 The `cloudformation:ChangeSetName` condition restricts the executor to the
 `cloudops-dev-*` namespace, but does not bind it to a reviewed change set.
 Additional IAM permissions may be needed for first-time stack creation,

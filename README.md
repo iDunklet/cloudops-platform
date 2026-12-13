@@ -82,7 +82,7 @@ flowchart TD
     CFN --> VERIFY[Deployment verification and rollback controls]
 ```
 
-The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions now exist as code**, with distinct OIDC environment trust policies; neither has been provisioned and no approval enforcement or AWS deployment is active.
+The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions are proposed as code in this PR**, with distinct OIDC environment trust policies and matching dev change-set name restrictions. They have not been provisioned; no approval enforcement or AWS deployment is active.
 
 IAM permissions and OIDC trust policies are already maintained and tested **as repository files**. The corresponding AWS roles, identity provider, deployment integration, and infrastructure stacks have **not** been provisioned by this project.
 

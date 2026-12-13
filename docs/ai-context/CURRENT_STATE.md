@@ -1,24 +1,25 @@
-# Current state — dated checkpoint
+# Current state — dated GitHub checkpoint
 
-**Last verified:** 2026-12-11. **This is not live status.** Recheck GitHub, CI, branch history and AWS evidence for each new task.
-
-## Observed at checkpoint
+**Verified:** 2026-12-13; `main` commit
+`9356c9a3d93d3ddd50988109f61773af665e0f48`.
+**Not live status.** Recheck GitHub and AWS evidence for the next task.
 
 | Area | Evidence and status |
 | --- | --- |
-| Mainline baseline | `main` was the target of PR #44 and PR #45; both were created from base commit `b8b3048780fe3db32c6e681afd0802d10d390f68`. |
-| Validation and deployments | [README](../../README.md) documents CloudFormation lint, IAM checks, Python tests, simulation plans and dev-only offline previews. It **does not claim live AWS deployment**. |
-| [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) | **Open, unmerged when checked.** Proposes distinct dev change-set preparer/executor roles and SEC008. It lists 117 *expected* tests; do not infer actual CI or AWS activation. |
-| [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45) | Documentation-context PR under review. Its initial head `6cd7419` had two successful GitHub Actions runs; newer commits require new verification. |
-| Repository access | GitHub repository metadata showed **public** visibility. PR #44 body described it as private, so recheck current visibility and GitHub approval capabilities. |
+| [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) | **Merged** — dev IAM preparer/executor definitions, offline only; latest PR CI completed successfully with 133 Python tests. |
+| [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45) | **Merged** — AI context and optional simulated LLM Council. |
+| [PR #46](https://github.com/iDunklet/cloudops-platform/pull/46) | **Merged** — synthetic review metadata consistency only; not AWS provenance or approval. |
+| Workflows | CloudFormation validation, IAM checks and simulation-only deploy preview; inactive change-set blueprint remains outside `.github/workflows/`. |
+| GitHub | Repository **public**; actual `dev-change-set-approval` reviewer, self-review and bypass settings **unverified**. |
+| AWS | No verified CloudFormation stack, IAM OIDC provisioning or live deployment. Support information about project closure does not confirm Free Plan reopening and rename eligibility. |
 
-## Blockers to live deployment
+## Blockers to activation
 
-- Confirm AWS account access, service availability, billing controls and cost exposure.
-- Verify independent approval is **enforced** for the selected GitHub configuration.
-- Bind any future execution authorization to the exact inspected change set, template hash, commit, AWS account and region.
-- Validate IAM behavior and review an explicitly authorized activation PR; existing IAM files are **offline definitions only**.
+- HUG-16: AWS Free Plan/reopening, costs, region and IAM availability.
+- HUG-18: independently enforced GitHub reviewers and exact **real AWS**
+  change-set provenance/approval binding; see [design](../change-set-approval-gate.md).
+- HUG-10: actual account IAM validation, explicit authorized deployment
+  change and rollback/cost controls.
 
-## Refresh checklist
-
-Before relying on this page: open relevant PRs, fetch current head/default branch, inspect actual CI, compare implemented files and verify any real AWS deployment separately. Update this checkpoint at milestones, not after every chat turn.
+**Near term:** review HUG-18 approval design, then HUG-19 offline runbooks.
+A merge or green CI is not evidence that AWS was modified.

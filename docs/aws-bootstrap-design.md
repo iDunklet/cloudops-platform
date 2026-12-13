@@ -3,7 +3,9 @@
 **Issue:** HUG-9  
 **Repository:** `iDunklet/cloudops-platform`  
 **Target region:** `eu-north-1`  
-**Status:** Design only — no AWS resources or identities are provisioned by this document.
+**Status:** Historical HUG-9 design; no AWS resources are provisioned.
+
+> **Update (2026-12-13):** The dev IAM bootstrap design includes separate preparer/executor IAM definitions, tests and a shared `cloudops-dev-*` change-set naming restriction. These are **offline definitions, not provisioned resources**. The older permission descriptions below remain a historical baseline. See [current change-set architecture](change-set-pipeline.md) and [bootstrap README](../infrastructure/bootstrap/README.md). AWS Free Plan eligibility, independent approval and costs still need verification.
 
 ## 1. Goal and boundaries
 

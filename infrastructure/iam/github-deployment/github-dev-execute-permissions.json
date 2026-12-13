@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ExecuteNamedDevChangeSet",
+      "Effect": "Allow",
+      "Action": "cloudformation:ExecuteChangeSet",
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*",
+      "Condition": {
+        "StringLike": {
+          "cloudformation:ChangeSetName": "cloudops-dev-*"
+        }
+      }
+    },
+    {
+      "Sid": "InspectDevChangeSet",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStacks"
+      ],
+      "Resource": "arn:aws:cloudformation:eu-north-1:123456789012:stack/CloudOps-dev/*"
+    }
+  ]
+}

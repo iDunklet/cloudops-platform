@@ -1,7 +1,10 @@
 
 """SEC005: Validate CloudFormation deployment permissions."""
 
-from iam_checks.config import EXPECTED_STACK_ARNS, STACK_ACTIONS
+from iam_checks.config import (
+    EXPECTED_STACK_ACTION_GROUPS,
+    EXPECTED_STACK_ARNS,
+)
 
 
 def validate_cloudformation_statement(
@@ -23,9 +26,10 @@ def validate_cloudformation_statement(
     if not stack_actions:
         return False, errors
 
-    if (
-        len(actions) != len(STACK_ACTIONS)
-        or set(actions) != STACK_ACTIONS
+    allowed_groups = EXPECTED_STACK_ACTION_GROUPS[filename]
+    if not any(
+        len(actions) == len(group) and set(actions) == group
+        for group in allowed_groups
     ):
         errors.append(
             f"SEC005 - Statement {index}: "

@@ -64,6 +64,25 @@ class TestDevRoleSeparation(unittest.TestCase):
         policy["Statement"][0]["Action"].append("cloudformation:ExecuteChangeSet")
         self.assert_rejected(policy, PREPARER, "SEC005")
 
+    def test_preparer_rejects_missing_change_set_name_condition(self):
+        policy = load(PREPARER)
+        del policy["Statement"][0]["Condition"]["StringLike"]
+        self.assert_rejected(policy, PREPARER)
+
+    def test_preparer_rejects_broader_change_set_prefix(self):
+        policy = load(PREPARER)
+        policy["Statement"][0]["Condition"]["StringLike"][
+            "cloudformation:ChangeSetName"
+        ] = "*"
+        self.assert_rejected(policy, PREPARER)
+
+    def test_preparer_rejects_prod_change_set_prefix(self):
+        policy = load(PREPARER)
+        policy["Statement"][0]["Condition"]["StringLike"][
+            "cloudformation:ChangeSetName"
+        ] = "cloudops-prod-*"
+        self.assert_rejected(policy, PREPARER)
+
     def test_preparer_requires_specific_cloudformation_role(self):
         policy = load(PREPARER)
         del policy["Statement"][0]["Condition"]

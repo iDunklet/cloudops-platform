@@ -96,6 +96,15 @@ class TestDevIAMPolicyParity(unittest.TestCase):
             expected[0]["Condition"]["StringEquals"]["cloudformation:RoleArn"],
             expected[1]["Resource"],
         )
+        # YAML and JSON must enforce the same preparer name namespace.
+        self.assertEqual(
+            actual[0]["Condition"]["StringLike"],
+            expected[0]["Condition"]["StringLike"],
+        )
+        self.assertEqual(
+            expected[0]["Condition"]["StringLike"],
+            {"cloudformation:ChangeSetName": "cloudops-dev-*"},
+        )
         self.assertEqual(
             actual[1]["Resource"], "CloudFormationExecutionRole.Arn"
         )

@@ -97,9 +97,14 @@ class TestDevIAMBootstrap(unittest.TestCase):
         self.assertEqual(create["Resource"], STACK)
         self.assertEqual(
             create["Condition"],
-            {"StringEquals": {
-                "cloudformation:RoleArn": "CloudFormationExecutionRole.Arn"
-            }},
+            {
+                "StringEquals": {
+                    "cloudformation:RoleArn": "CloudFormationExecutionRole.Arn"
+                },
+                "StringLike": {
+                    "cloudformation:ChangeSetName": "cloudops-dev-*"
+                },
+            },
         )
         self.assertEqual(pass_role["Action"], "iam:PassRole")
         self.assertEqual(

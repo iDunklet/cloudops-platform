@@ -69,6 +69,8 @@ Resources:
                 Condition:
                   StringEquals:
                     "cloudformation:RoleArn": !GetAtt CloudFormationExecutionRole.Arn
+                  StringLike:
+                    "cloudformation:ChangeSetName": "cloudops-dev-*"
               - Sid: PassDevExecutionRole
                 Effect: Allow
                 Action: iam:PassRole

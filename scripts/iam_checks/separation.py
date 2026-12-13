@@ -27,7 +27,10 @@ def expected_dev_preparer_policy():
                 "Action": ["cloudformation:CreateChangeSet"],
                 "Resource": stack,
                 "Condition": {
-                    "StringEquals": {"cloudformation:RoleArn": role}
+                    "StringEquals": {"cloudformation:RoleArn": role},
+                    "StringLike": {
+                        "cloudformation:ChangeSetName": "cloudops-dev-*"
+                    },
                 },
             },
             {

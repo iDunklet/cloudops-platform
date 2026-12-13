@@ -11,6 +11,9 @@
       "Condition": {
         "StringEquals": {
           "cloudformation:RoleArn": "arn:aws:iam::123456789012:role/CloudOps-CfnExecution-dev"
+        },
+        "StringLike": {
+          "cloudformation:ChangeSetName": "cloudops-dev-*"
         }
       }
     },

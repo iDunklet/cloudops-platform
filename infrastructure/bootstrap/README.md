@@ -65,6 +65,13 @@ to `*` to bypass a failing API call.
 - The application DynamoDB template uses `Retain`; orphaned resources can
   continue to incur charges after stack deletion.
 
+## Before an actual AWS session
+
+Follow the [AWS readiness and legacy inventory checklist](../../docs/aws-readiness.md).
+The IAM validator requires the reviewed fixture inventory and unambiguous JSON.
+Add or rename a fixture only together with an intentional inventory update and
+review. Passing validation is not authorization to provision IAM resources.
+
 ## Local validation
 
 After installing `requirements-dev.txt`:

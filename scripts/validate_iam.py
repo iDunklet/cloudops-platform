@@ -1,7 +1,6 @@
 
 """Run IAM permission and OIDC trust policy validation."""
 
-import json
 import sys
 from pathlib import Path
 
@@ -20,6 +19,7 @@ from iam_checks.cloudformation import (
     validate_cloudformation_statement,
     validate_cloudformation_trust,
 )
+from iam_checks.inventory import check_policy_inventory, load_policy_json
 from iam_checks.passrole import (
     require_passrole_permissions,
     validate_passrole_statement,
@@ -33,8 +33,8 @@ def validate_policy(file_path):
     file_path = Path(file_path)
 
     try:
-        policy = json.loads(file_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, UnicodeError) as error:
+        policy = load_policy_json(file_path)
+    except (OSError, ValueError) as error:
         return [f"Cannot read policy JSON: {error}"]
 
     if not isinstance(policy, dict):
@@ -127,8 +127,11 @@ def main():
 
     policy_files = sorted(IAM_DIRECTORY.rglob("*.json"))
 
-    if not policy_files:
-        print("ERROR: No IAM policy files found")
+    inventory_errors = check_policy_inventory(IAM_DIRECTORY, policy_files)
+    if inventory_errors:
+        for error in inventory_errors:
+            print(f"  FAIL: {error}")
+        print("\nIAM security validation FAILED")
         return 1
 
     failed = False

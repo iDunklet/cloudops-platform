@@ -31,6 +31,7 @@ CloudOps Platform is an incremental AWS DevOps portfolio project that treats inf
 - [Security design](#security-design)
 - [Repository structure](#repository-structure)
 - [Troubleshooting](#troubleshooting)
+- [Operational runbooks](#operational-runbooks)
 - [AWS cost and safety](#aws-cost-and-safety)
 - [Roadmap](#roadmap)
 
@@ -380,13 +381,20 @@ python -m deployment.validate --plan deployment-plan.json
 
 This produces and validates a **simulation plan only**.
 
+## Operational runbooks
+
+The [offline runbook index](docs/runbooks/README.md) contains a
+[dev incident diagnosis and tabletop guide](docs/runbooks/dev-incident-response.md)
+and a [retained DynamoDB resource/cost checklist](docs/runbooks/dev-retained-resources.md).
+These are **pre-deployment documentation**, not tested AWS recovery procedures.
+
 ## AWS cost and safety
 
 **Current state:** Local validation and the GitHub Actions deployment simulation do not make AWS API deployment calls or provision AWS resources.
 
 **When real deployment is introduced:** AWS charges may apply. Review service pricing, use least-privilege IAM, add cost guardrails and deployment approvals, and inspect CloudFormation changes before execution. The DynamoDB resource defined in `infrastructure/template.yaml` uses retention policies, so deleting a future CloudFormation stack may **not** delete the DynamoDB table or stop associated charges.
 
-The AWS account ID currently present in Python configuration is an example placeholder; do not treat it as a connected account or an indicator of deployed infrastructure.
+The AWS account ID currently present in Python configuration is an example placeholder; do not treat it as a connected account or an indicator of deployed infrastructure. Before any future CloudFormation cleanup, use the [retained-resource ownership and cost checklist](docs/runbooks/dev-retained-resources.md); `Retain` means the table may survive stack deletion or replacement.
 
 ## Roadmap
 

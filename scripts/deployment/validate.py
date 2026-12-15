@@ -62,7 +62,14 @@ def validate_deployment_plan(plan, template):
         errors.append("Deployment parameters do not match environment")
 
     template_parameters = template.get("Parameters", {})
+    if not isinstance(template_parameters, dict):
+        errors.append("CloudFormation Parameters must be an object")
+        return errors
+
     environment_parameter = template_parameters.get("Environment", {})
+    if not isinstance(environment_parameter, dict):
+        errors.append("CloudFormation Parameters.Environment must be an object")
+        return errors
 
     if environment_parameter.get("Type") != "String":
         errors.append("CloudFormation Environment must be a String")
@@ -73,12 +80,24 @@ def validate_deployment_plan(plan, template):
         errors.append("Environment is not allowed by CloudFormation")
 
     resources = template.get("Resources", {})
+    if not isinstance(resources, dict):
+        errors.append("CloudFormation Resources must be an object")
+        return errors
+
     tasks_table = resources.get("TasksTable", {})
+    if not isinstance(tasks_table, dict):
+        errors.append("CloudFormation Resources.TasksTable must be an object")
+        return errors
 
     if tasks_table.get("Type") != "AWS::DynamoDB::Table":
         errors.append("Expected DynamoDB TasksTable is missing")
 
     properties = tasks_table.get("Properties", {})
+    if not isinstance(properties, dict):
+        errors.append(
+            "CloudFormation Resources.TasksTable.Properties must be an object"
+        )
+        return errors
 
     if properties.get("TableName") != {
         "Sub": "CloudOpsTasks-${Environment}"

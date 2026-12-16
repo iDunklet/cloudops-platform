@@ -108,6 +108,12 @@ dated evidence from **Settings → Environments → dev-change-set-approval**:
   accepted or implemented by this design. A controlled **non-deploying** gate test
   requires its own separate authorization and is not part of this PR.
 
+The separately scoped [GitHub-only approval experiment](approval-evidence.md#github-only-gate-experiment-manual-no-aws)
+is the only diagnostic workflow permitted to reference the approval
+environment. It reads actual GitHub review history for synthetic data, with
+no AWS or OIDC. This does not activate the live deployment gate or accept
+the solo-maintainer risk exception.
+
 ## Threats and fail-closed behavior
 
 | Risk | Required response |

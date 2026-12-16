@@ -1,0 +1,56 @@
+# GitHub-only diagnostic. No AWS integration, OIDC, or deployment steps.
+name: Approval gate experiment (no AWS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: approval-gate-experiment
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      digest: ${{ steps.manifest.outputs.digest }}
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Publish synthetic review request
+        id: manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: scripts
+        run: python3 -m deployment.github_gate_experiment prepare
+
+  verify:
+    needs: prepare
+    if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dev-change-set-approval
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify actual GitHub review of synthetic request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: scripts
+          EXPECTED_DIGEST: ${{ needs.prepare.outputs.digest }}
+        run: python3 -m deployment.github_gate_experiment verify

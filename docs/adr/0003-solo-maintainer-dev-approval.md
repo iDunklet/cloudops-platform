@@ -84,6 +84,12 @@ It is not registered in any workflow, does not contact GitHub or AWS, and
 does not establish the provenance or timing of a real approval. The existing
 independent-review requirement and activation blockers remain unchanged.
 
+A separately reviewed [GitHub-only diagnostic](../approval-evidence.md#github-only-gate-experiment-manual-no-aws)
+can test actual environment waiting and review history for a fictional
+request without AWS or OIDC. Its presence does not accept the dev exception
+or demonstrate the live gate; record actual positive and negative outcomes
+before considering activation.
+
 ## Consequences and activation conditions
 
 - The human pause reduces accidental execution but cannot protect against

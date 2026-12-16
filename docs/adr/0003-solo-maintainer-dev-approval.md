@@ -48,7 +48,7 @@ explicitly accepted in a separately reviewed activation plan.
 | Manual review | Named maintainer, required reviewer, no administrator bypass, no automatic approval. Self-review is allowed only under the accepted dev exception. |
 | Production | Out of scope. The solo exception does not apply; independent review remains required. |
 
-### Exact review binding (design, not implemented)
+### Exact review binding (live design, not implemented)
 
 Retain all of the [real-review manifest invariants](../change-set-approval-gate.md).
 Add the repository and environment identifiers and the workflow run attempt to
@@ -75,6 +75,14 @@ ambiguous, mismatched or stale review evidence. For an initial implementation,
 reject reruns; require a fresh run and fresh approval. Revalidate exact AWS
 account, region, stack, change-set ID, status, complete resource changes,
 source and role before any execution.
+
+### Offline comparison prototype
+
+The [synthetic approval evidence comparison](../approval-evidence.md) tests
+the proposed record matching rules with invented GitHub-shaped fixtures.
+It is not registered in any workflow, does not contact GitHub or AWS, and
+does not establish the provenance or timing of a real approval. The existing
+independent-review requirement and activation blockers remain unchanged.
 
 ## Consequences and activation conditions
 

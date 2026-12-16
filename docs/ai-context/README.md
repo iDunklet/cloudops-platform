@@ -12,6 +12,12 @@ This directory stores portable **engineering context**, not automatic or guarant
 6. [LLM Council](LLM_COUNCIL.md) — optional structured multi-perspective review.
 7. [Architecture decisions](../adr/README.md) — reasons for consequential design choices.
 
+For the first real AWS session, also read the current dated
+[AWS readiness checklist](../aws-readiness.md) and proposed
+[solo-maintainer approval ADR](../adr/0003-solo-maintainer-dev-approval.md).
+These supplement the historical snapshots; neither proves live deployment
+or authorizes AWS changes.
+
 ## Source-of-truth hierarchy
 
 For implementation and deployment claims: **live repository source, PR state and observed CI/AWS evidence** > dated documentation snapshots > conversational history or model recollection. A passing test proves only what it covers; passing CI is not proof of deployment. When sources disagree, state the conflict and investigate before recommending changes.

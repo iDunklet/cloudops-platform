@@ -4,6 +4,17 @@
 AWS calls, deployment workflows or cloud resources are changed by this PR.
 **Target:** `CloudOps-dev` in `eu-north-1`. Production is excluded.
 
+## Solo-maintainer design update (2026-12-16)
+
+The original independent-review design below remains the governing safety
+requirement. [ADR 0003](adr/0003-solo-maintainer-dev-approval.md) proposes
+a narrowly scoped, dev-only manual approval option for a single maintainer,
+with an explicit residual-risk acceptance and exact reviewed-manifest
+binding. It is not an implemented approval mechanism or an activation
+decision. The maintainer reports the intended settings are configured, but
+independence is absent and actual gate behavior is untested. Follow the
+[AWS readiness checklist](aws-readiness.md) for updated preflight evidence.
+
 ## Evidence at the design checkpoint (2026-12-13)
 
 | Component | Verified | Missing |
@@ -75,7 +86,7 @@ must identify trusted sources for both the manifest and reviewer decision;
 no API or artifact alone establishes this. Re-fetch the AWS data just before
 execution to reduce, though not eliminate, time-of-check/time-of-use risk.
 
-## GitHub approval configuration — presently BLOCKED
+## Original independent GitHub approval configuration — presently BLOCKED
 
 GitHub documents required reviewers for **public** repositories, including
 GitHub Free, and optional **Prevent self-review**. But we could not read this
@@ -93,8 +104,8 @@ dated evidence from **Settings → Environments → dev-change-set-approval**:
   token **until after** approval, and the approval happens after the
   preparer has published the actual reviewed manifest.
 - If an independent human reviewer is unavailable, the verdict is **BLOCK**.
-  An independently controlled alternative may be designed later; a solo
-  self-approval is not acceptable. A controlled **non-deploying** gate test
+  A solo manual-approval exception is proposed in ADR 0003, but is not
+  accepted or implemented by this design. A controlled **non-deploying** gate test
   requires its own separate authorization and is not part of this PR.
 
 ## Threats and fail-closed behavior

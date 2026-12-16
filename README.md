@@ -14,7 +14,8 @@ CloudOps Platform is an incremental AWS DevOps portfolio project that treats inf
 | --- | --- |
 | Repository | [`iDunklet/cloudops-platform`](https://github.com/iDunklet/cloudops-platform) |
 | Target AWS Region | `eu-north-1` |
-| Environments | `dev`, `prod` |
+| Infrastructure environments | `dev`, `prod` (planned) |
+| GitHub approval environment | `dev-change-set-approval` (a review gate, not another AWS stack) |
 | Infrastructure as Code | AWS CloudFormation |
 | CI/CD | GitHub Actions |
 | Validation | Python `unittest`, custom IAM checks, `cfn-lint` |
@@ -73,16 +74,23 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    APPROVED[Approved deployment] --> GHE[GitHub Environment protection]
-    GHE --> OIDC[GitHub OIDC token]
-    OIDC --> ROLE[AWS deployment IAM role]
-    ROLE --> CFN[AWS CloudFormation]
-    CFN --> EXEC[CloudFormation execution role]
+    MAIN[Reviewed main commit] --> PREP[dev environment / preparer OIDC role]
+    PREP --> CHANGE[Create and inspect exact CloudFormation change set]
+    CHANGE --> GATE[dev-change-set-approval / manual review]
+    GATE --> EXECUTOR[Executor OIDC role]
+    EXECUTOR --> CFN[Revalidate and execute approved change set]
+    CFN --> EXEC[CloudFormation service role]
     EXEC --> TABLE[Amazon DynamoDB table]
     CFN --> VERIFY[Deployment verification and rollback controls]
 ```
 
-The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions exist as offline code**, with distinct OIDC environment trust policies and matching dev change-set name restrictions. They have not been provisioned; no approval enforcement or AWS deployment is active.
+The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions exist as offline code**, with distinct OIDC environment trust policies and matching dev change-set name restrictions. They have not been provisioned; no live approval enforcement or AWS deployment is active. The GitHub approval environment is a job-control boundary, not a third infrastructure environment.
+
+See the [AWS readiness checklist](docs/aws-readiness.md) for the dated,
+sanitized preflight results and [ADR 0003](docs/adr/0003-solo-maintainer-dev-approval.md)
+for the proposed dev-only solo-maintainer approval option. The original
+independent-review requirement remains in force pending explicit acceptance
+of the proposed exception. Neither document authorizes deployment.
 
 IAM permissions and OIDC trust policies are already maintained and tested **as repository files**. The corresponding AWS roles, identity provider, deployment integration, and infrastructure stacks have **not** been provisioned by this project.
 
@@ -189,7 +197,7 @@ python -m scripts.check
 
 The command runs, in order:
 
-1. `cfn-lint infrastructure/template.yaml` — CloudFormation linting.
+1. `cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml` — CloudFormation linting of the application and IAM bootstrap templates.
 2. `python scripts/validate_iam.py` — IAM policy and trust-policy validation.
 3. `python -m unittest discover -s tests -t . -p "test_*.py" -v` — all Python unit and integration tests.
 
@@ -408,6 +416,7 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 - [x] Document cost-safe AWS OIDC bootstrap and dev deployment design (documentation only).
 - [ ] Complete AWS account/project setup and cost-control verification before provisioning.
 - [x] Document protected CloudFormation change-set preparation and post-inspection approval architecture ([blueprint](docs/change-set-pipeline.md)).
+- [ ] Resolve the dev-only solo-maintainer [approval design](docs/adr/0003-solo-maintainer-dev-approval.md), verify the actual gate and bind approval to the exact reviewed change set.
 - [ ] Implement protected CloudFormation deployment with real, reviewable change sets after AWS access and approval.
 - [ ] Add deployment verification and failure/rollback handling.
 

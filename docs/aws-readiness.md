@@ -1,10 +1,12 @@
 # AWS readiness — first real account session
 
-**Status: preflight only. No account access or cloud mutation is performed by
-this PR.** The project owner reports that AWS Support has reopened the former
-learning project without a Paid Plan upgrade and confirmed that renaming is
-possible (2026-12-14). This is reported support evidence, not an independent
-inspection of the account, its billing or its resources.
+**Status: preflight only; no CloudOps IAM bootstrap or application
+deployment authorized.** The project owner reports that AWS Support reopened
+the former learning project without a Paid Plan upgrade and confirmed that
+renaming is possible (2026-12-14). The owner subsequently reported renaming
+the project and performing legacy cleanup and read-only checks. This is
+owner-reported evidence, not an independent inspection of the account,
+its billing or its resources.
 
 ## 1. Account and cost checks
 
@@ -81,14 +83,18 @@ JSON fixtures is not the real account ID and must not be used for provisioning.
 - DynamoDB is on-demand with Retain policies. Plan ownership, data safety and
   costs for retained tables; a stack deletion is not proof of cleanup.
 
-## 5. GO / NO-GO record
+## 5. GO / NO-GO record — checkpoint 2026-12-16
+
+Record only sanitized results here. Do not publish actual AWS account IDs,
+credit balances, expiry dates, raw inventory or support correspondence.
 
 | Gate | Current evidence |
 | --- | --- |
-| Project reopened without plan upgrade | Reported by AWS Support; confirm in console |
-| Rename, billing, credits, legacy inventory | Pending console inspection |
-| IAM/OIDC collisions and permissions | Pending authorized account review |
-| GitHub approval configuration and exact provenance | Unverified; blocks execution |
+| Project reopened without plan upgrade | Owner supplied AWS Support confirmation and reports the intended project is open on Free Plan |
+| Rename, billing, credits, legacy inventory | Owner reports rename, removal of old Lambda/API Gateway/DynamoDB resources and their roles, no customer-managed policies or active stacks in the reviewed region, and zero net December billing. Gross usage/credit consumption and full regional inventory still need verification. |
+| IAM/OIDC collisions and permissions | Owner reports empty OIDC inventory and no matching CloudOps roles; IAM simulation of `iam:CreateOpenIDConnectProvider` returned `allowed`, Organizations allowed, no missing context. Simulation is not proof of actual API eligibility or bootstrap permissions. |
+| GitHub approval configuration | Owner reports both dev environments restricted to main with administrator bypass disabled; the approval environment requires the sole maintainer, allows self-review. No independent reviewer and no actual gate test. |
+| Exact approval and AWS provenance | Unimplemented; blocks execution. See [proposed solo-maintainer option](adr/0003-solo-maintainer-dev-approval.md). |
 | Dev bootstrap or application deployment | Not authorized or verified |
 
 First complete inventory and cost checks. Only then propose a separately

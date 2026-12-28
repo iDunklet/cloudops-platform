@@ -110,7 +110,7 @@ synthetic offline validator authorizes an AWS operation.
   proposed changes before approving execution.
 - The workflow uses pinned actions, least GitHub permissions, separate
   approvals, safe concurrency, timeouts and explicit failure handling.
-- DynamoDB table retention behavior and cleanup costs are understood.
+- DynamoDB table retention behavior and cleanup costs are understood; follow the [offline retained-resource checklist](runbooks/dev-retained-resources.md) and [incident/rollback runbook](runbooks/dev-incident-response.md) before any real cleanup.
 - Only a separate, explicitly authorized PR enables the actual workflow.
   Enabling a role or workflow is **not** an instruction to deploy immediately.
 

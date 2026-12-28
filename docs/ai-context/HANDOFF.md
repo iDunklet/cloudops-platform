@@ -1,7 +1,7 @@
 # Engineering handoff
 
 **Checkpoint:** 2026-12-13. `main` at
-`9356c9a3d93d3ddd50988109f61773af665e0f48`.
+`b956d0d38545d9168d889aad6eaf00ae995c4d66`.
 Not automatic chat memory; verify new work against GitHub.
 
 ## Confirmed progress
@@ -13,6 +13,9 @@ Not automatic chat memory; verify new work against GitHub.
   **merged**, shared agent context and simulated LLM Council.
 - [PR #46](https://github.com/iDunklet/cloudops-platform/pull/46):
   **merged**, offline synthetic review metadata contract.
+- [PR #47](https://github.com/iDunklet/cloudops-platform/pull/47):
+  **merged**, proposed approval-gate design and simulation-only CI guards.
+  No independent reviewer enforcement has been verified.
 - Target region: `eu-north-1`. No verified AWS deployment or enforced
   GitHub independent review; AWS Free Plan project reopening remains
   unresolved.
@@ -24,7 +27,7 @@ Not automatic chat memory; verify new work against GitHub.
 2. Review [HUG-18 post-inspection approval design](../change-set-approval-gate.md).
    Environment reviewer settings and trustworthy real change-set provenance
    remain unresolved **blockers**, not configured features.
-3. Prepare HUG-19 offline incident/retained-resource cleanup runbook.
+3. Review the [HUG-19 offline incident and retained-resource runbooks](../runbooks/README.md) when proposed; exercises are hypothetical, and real recovery remains untested.
 4. Do not start HUG-10 live AWS activation until AWS Support/cost,
    independent review, IAM and provenance checks are verified and the
    maintainer explicitly authorizes each sensitive action.

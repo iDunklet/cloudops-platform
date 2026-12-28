@@ -16,6 +16,7 @@ This document describes the **implemented code**, not a live AWS deployment.
 | `scripts/validate_iam.py` | CLI orchestration for JSON policy checks |
 | `scripts/check.py` | Local validation runner, no AWS access |
 | `tests/` | Unit, CLI, IAM, workflow and tooling regression tests |
+| `docs/runbooks/` | Offline incident triage and retained-resource cleanup review (no AWS operations) |
 | `.github/actions/setup-validation/` | Shared CI Python and pinned dependency setup |
 
 ## Why the boundaries matter

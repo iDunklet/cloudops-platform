@@ -73,7 +73,7 @@ It reports a diagnostic result only. No raw API records, credentials or
 private AWS details are published. The REST response may omit administrator
 bypass and branch-versus-tag details, so verify those in Settings separately.
 
-### Run the experiment after the PR merges
+### Run the experiment (merged in PR #54)
 
 1. In **Settings → Environments → dev-change-set-approval**, confirm:
    owner is the only required reviewer, Prevent self-review is off,
@@ -101,8 +101,28 @@ bypass and branch-versus-tag details, so verify those in Settings separately.
 | Fresh request | Different digest because run ID changes |
 | Re-run a completed run | Preparation rejects attempts other than 1; verification conditional skips on reruns, including when only failed jobs are retried |
 
-Record observed outcomes, run IDs and job order before considering activation.
-The experiment's actual first run is not yet verified by unit tests or CI.
+### Observed outcomes
+
+**Checkpoint:** 2026-12-28.
+
+The workflow was merged in [PR #54](https://github.com/iDunklet/cloudops-platform/pull/54).
+The latest available job results and, where available, diagnostic logs were
+reviewed for the following runs on the merged revision. These tests are
+GitHub-only and use fictional review requests.
+
+| Run | Evidence and observed result |
+| --- | --- |
+| [#1](https://github.com/iDunklet/cloudops-platform/actions/runs/49914362704) | Latest preparation job failed with the fresh-manual-main-run guard; verification skipped. The exact underlying settings or request condition responsible is unconfirmed. |
+| [#2](https://github.com/iDunklet/cloudops-platform/actions/runs/49915616195) | Preparation succeeded; verification failed with the diagnostic review-state-or-digest mismatch. The maintainer reported approving the request without the required matching comment. |
+| [#3](https://github.com/iDunklet/cloudops-platform/actions/runs/49916434801) | The earlier session recorded a positive first-attempt diagnostic result. This review could only retrieve the latest attempt, whose preparation failed with the fresh-run guard and verification skipped. The historical positive outcome is not independently reverified here; the latest failure must not be reported as a successful run. |
+| [#4](https://github.com/iDunklet/cloudops-platform/actions/runs/50009496672) | Preparation succeeded; verification was unsuccessful with no verification steps recorded. The maintainer supplied a screenshot of a rejected review; verification logs were unavailable during this review. |
+
+The observed negative results are consistent with the fail-closed synthetic
+design. Before any activation, obtain fresh positive evidence and verify
+the actual pause, reviewer, exact comment and run identity. A prior
+successful diagnostic, even if reverified, would not prove independent
+review or approval of real AWS changes.
+
 The separate [approval-gate design](change-set-approval-gate.md) still requires
 trusted AWS provenance, private inspection and cost/recovery safeguards; the
 [dev-only risk exception](adr/0003-solo-maintainer-dev-approval.md) remains

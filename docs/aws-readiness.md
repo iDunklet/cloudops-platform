@@ -83,7 +83,7 @@ JSON fixtures is not the real account ID and must not be used for provisioning.
 - DynamoDB is on-demand with Retain policies. Plan ownership, data safety and
   costs for retained tables; a stack deletion is not proof of cleanup.
 
-## 5. GO / NO-GO record — checkpoint 2026-12-16
+## 5. GO / NO-GO record — checkpoint 2026-12-28
 
 Record only sanitized results here. Do not publish actual AWS account IDs,
 credit balances, expiry dates, raw inventory or support correspondence.
@@ -91,19 +91,48 @@ credit balances, expiry dates, raw inventory or support correspondence.
 | Gate | Current evidence |
 | --- | --- |
 | Project reopened without plan upgrade | Owner supplied AWS Support confirmation and reports the intended project is open on Free Plan |
-| Rename, billing, credits, legacy inventory | Owner reports rename, removal of old Lambda/API Gateway/DynamoDB resources and their roles, no customer-managed policies or active stacks in the reviewed region, and zero net December billing. Gross usage/credit consumption and full regional inventory still need verification. |
-| IAM/OIDC collisions and permissions | Owner reports empty OIDC inventory and no matching CloudOps roles; IAM simulation of `iam:CreateOpenIDConnectProvider` returned `allowed`, Organizations allowed, no missing context. Simulation is not proof of actual API eligibility or bootstrap permissions. |
-| GitHub approval configuration | Owner reports both dev environments restricted to main with administrator bypass disabled; the approval environment requires the sole maintainer, allows self-review. No independent reviewer and no actual gate test. |
+| Rename, billing, credits, legacy inventory | Owner reports rename, legacy cleanup, no customer-managed policies and no credit consumption in the Billing view at this checkpoint. A live read-only `DescribeStacks` request succeeded with an empty list in `eu-north-1`. Full regional inventory, current plan eligibility, billing controls and costs must still be reviewed before activation. |
+| IAM/OIDC collisions and permissions | Earlier owner-reported inventory found no matching OIDC provider or CloudOps roles. The owner supplied 25 successful principal-policy simulation evaluations for selected CloudFormation/IAM actions (details below); no Organizations denials were reported. Recheck collisions and dependent permissions before any change. |
+| GitHub approval configuration | Owner reports main-only dev environments, administrator bypass disabled and a required sole-maintainer review on the approval environment with self-review allowed. The GitHub-only synthetic diagnostic has been exercised; see [observed outcomes and limitations](approval-evidence.md#observed-outcomes). This is not independent review or live AWS approval. |
 | Exact approval and AWS provenance | Unimplemented; blocks execution. See [proposed solo-maintainer option](adr/0003-solo-maintainer-dev-approval.md). |
 | Dev bootstrap or application deployment | Not authorized or verified |
 
-First complete inventory and cost checks. Only then propose a separately
-reviewed, explicitly authorized dev bootstrap change. Live change-set
-preparation and execution remain disabled pending the applicable gates.
-Production is out of scope. Do not infer deployment from passing CI.
+### Permission simulation evidence
+
+The owner ran `iam:SimulatePrincipalPolicy` from CloudShell against the
+existing administrative IAM role, not the proposed deployment roles.
+The following summarizes the supplied results without account identifiers.
+
+| Scope | Actions and context | Result |
+| --- | --- | --- |
+| CloudFormation | `CreateStack`, `DescribeStacks`, `DescribeStackEvents`; `aws:RequestedRegion=eu-north-1`; default simulation resource `*` | 3/3 allowed; Organizations allowed; no missing context reported |
+| IAM roles | `CreateRole`, `PutRolePolicy`, `GetRole`, `TagRole`, `DeleteRolePolicy`, `DeleteRole` against each of the three named bootstrap role ARNs; `aws:RequestedRegion=us-east-1` | 18/18 allowed; Organizations allowed; missing-context field not collected |
+| GitHub OIDC provider | `CreateOpenIDConnectProvider`, `GetOpenIDConnectProvider`, `TagOpenIDConnectProvider`, `DeleteOpenIDConnectProvider` against the planned provider ARN; `aws:RequestedRegion=us-east-1` | 4/4 allowed; Organizations allowed; no missing context reported |
+
+The legacy graphical simulator initially reported Organizations denials for
+all three CloudFormation actions. The live read-only `DescribeStacks`
+request succeeded in the target region; the CLI simulation with explicit
+regional context allowed all three actions. The exact reason for the
+interface discrepancy is unconfirmed. IAM is a global service; the
+`us-east-1` request context models its standard global endpoint, not the
+project workload region.
+
+These are 25 selected evaluations, not a complete resource-handler or
+rollback permission inventory, not evidence that the planned roles exist,
+and not proof of Free Plan eligibility, OIDC trust, or successful creation.
+The simulation calls neither create nor delete the resources tested.
+
+**Decision: NO-GO for live activation.** Complete inventory/cost checks,
+confirm actual account eligibility and dependent permissions, and resolve the
+approval policy and exact-change-set evidence blockers. Only then propose a
+separately reviewed, explicitly authorized dev bootstrap change. Live
+change-set preparation and execution remain disabled pending the applicable
+gates. Production is out of scope. Do not infer deployment from passing CI.
 
 ## References
 
+- [AWS IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
+- [AWS global condition context keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html)
 - [AWS IAM role deletion and last-used information](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_manage_delete.html)
 - [AWS CloudFormation service roles](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-servicerole.html)
 - [AWS CloudFormation service authorization](https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudformation.html)

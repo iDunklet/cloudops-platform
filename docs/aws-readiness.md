@@ -83,6 +83,34 @@ JSON fixtures is not the real account ID and must not be used for provisioning.
 - DynamoDB is on-demand with Retain policies. Plan ownership, data safety and
   costs for retained tables; a stack deletion is not proof of cleanup.
 
+### Repeat the permission checks with Python
+
+From the repository root, preview all 25 checks offline with
+`python -m scripts.preflight`. This default mode needs no AWS SDK or credentials.
+It prints the planned targets and actions without evaluating permissions.
+
+For a separately authorized read-only session, confirm the intended account
+and profile privately first. Use an environment with Boto3 installed
+(`python -m pip install boto3` in a virtual environment if needed).
+Run `python -m scripts.preflight --simulate` manually. Keep CI offline.
+
+The [preflight CLI](../scripts/preflight.py) uses the current SDK session for
+STS GetCallerIdentity, IAM GetRole and IAM SimulatePrincipalPolicy. It looks up
+the full path of AccountFullAccessRole in the caller's account and evaluates
+that role against the targets below. The caller can be a different identity.
+Each target gets a separate paginated simulation. The tool checks both
+aggregate and resource-specific results for missing context.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Offline preview completed, or every requested simulation was allowed with Organizations confirmation |
+| 1 | At least one decision was denied or could not be confirmed, including missing context or absent Organizations evidence |
+| 2 | Invocation, SDK, request or response error. Discard partial results and investigate privately |
+
+No result authorizes deployment. Billing, inventory, GitHub review and actual
+role assumption remain separate checks. Run the [offline tests](../tests/tooling/test_preflight.py)
+with `python -m unittest tests.tooling.test_preflight`.
+
 ## 5. GO / NO-GO record — checkpoint 2026-12-28
 
 Record only sanitized results here. Do not publish actual AWS account IDs,

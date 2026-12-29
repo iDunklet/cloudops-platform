@@ -5,10 +5,9 @@ import re
 import sys
 from dataclasses import dataclass
 
-from scripts.shared.config import AWS_REGION, execution_role_name
+from scripts.shared.config import AWS_REGION, DEV_ROLE_NAMES, GITHUB_ISSUER, IAM_REGION
 
 SOURCE_ROLE = "AccountFullAccessRole"
-IAM_REGION = "us-east-1"
 ROLE_ACTIONS = (
     "iam:CreateRole", "iam:PutRolePolicy", "iam:GetRole",
     "iam:TagRole", "iam:DeleteRolePolicy", "iam:DeleteRole",
@@ -31,11 +30,10 @@ def plan(account: str) -> list[CheckGroup]:
         "cloudformation:DescribeStacks",
         "cloudformation:DescribeStackEvents",
     ))]
-    for name in (execution_role_name("dev"), "CloudOps-GitHubDeploy-dev",
-                 "CloudOps-GitHubExecute-dev"):
+    for name in DEV_ROLE_NAMES:
         groups.append(CheckGroup(name, IAM_REGION, prefix + "role/" + name, ROLE_ACTIONS))
     groups.append(CheckGroup(
-        "GitHub OIDC", IAM_REGION, prefix + "oidc-provider/token.actions.githubusercontent.com",
+        "GitHub OIDC", IAM_REGION, prefix + "oidc-provider/" + GITHUB_ISSUER,
         ("iam:CreateOpenIDConnectProvider", "iam:GetOpenIDConnectProvider",
          "iam:TagOpenIDConnectProvider", "iam:DeleteOpenIDConnectProvider"),
     ))

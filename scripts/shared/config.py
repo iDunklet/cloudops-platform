@@ -21,3 +21,12 @@ def stack_name(environment: str) -> str:
 
 def execution_role_name(environment: str) -> str:
     return f"CloudOps-CfnExecution-{require_environment(environment)}"
+
+
+IAM_REGION = "us-east-1"
+GITHUB_ISSUER = "token.actions.githubusercontent.com"
+DEV_ROLE_NAMES = (
+    execution_role_name("dev"),
+    "CloudOps-GitHubDeploy-dev",
+    "CloudOps-GitHubExecute-dev",
+)

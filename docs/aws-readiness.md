@@ -66,6 +66,34 @@ owned by this project before designing a reuse/import or replacement approach.
 Do not deploy the template to discover conflicts. The example account ID in
 JSON fixtures is not the real account ID and must not be used for provisioning.
 
+### Check dev names with Python
+
+Run `python -m scripts.inventory` from the repository root for an offline
+preview. No AWS credentials or SDK are needed. The [inventory CLI](../scripts/inventory.py)
+checks only the three role names, the GitHub issuer and the application stack
+`CloudOps-dev` in `eu-north-1`. IAM is global. Review the table, retained
+resources, other stacks, regional inventory and billing separately.
+
+For a separately authorized read-only session, privately confirm the account
+and profile first. Install Boto3 in your virtual environment if needed, then
+run `python -m scripts.inventory --discover`. The current session calls STS
+GetCallerIdentity, IAM GetRole and GetOpenIDConnectProvider, and CloudFormation
+DescribeStacks by name. No role assumption or resource changes are requested
+by the tool. Keep discovery out of CI.
+
+| Exit | Interpretation |
+| --- | --- |
+| 0 | Offline preview completed, or all five lookups reported absence in discovery mode |
+| 1 | At least one name exists and every lookup was conclusive. Review ownership and dependencies before proceeding. |
+| 2 | Invocation, SDK, identity or lookup failure, including any inconclusive result. Stop and investigate privately even if other names exist. |
+
+Only IAM NoSuchEntity and a CloudFormation ValidationError with the exact
+expected missing-stack message count as absence. A changed message may
+require manual verification. Never delete or replace a matching resource
+automatically. No result validates trust, grants approval or enables deployment.
+Run the [offline tests](../tests/tooling/test_inventory.py) with
+`python -m unittest tests.tooling.test_inventory`.
+
 ## 4. Code review findings and remaining gates
 
 - IAM JSON fixtures are now validated against an explicit path inventory and

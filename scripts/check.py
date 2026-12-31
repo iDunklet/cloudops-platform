@@ -30,6 +30,7 @@ def main() -> int:
                 cfn_lint,
                 "infrastructure/template.yaml",
                 "infrastructure/bootstrap/iam-dev.yaml",
+                "infrastructure/bootstrap/identity-dev.yaml",
             ],
         ),
         (

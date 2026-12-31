@@ -32,4 +32,4 @@ jobs:
 
 
       - name: Validate CloudFormation template
-        run: cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml
+        run: cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml infrastructure/bootstrap/identity-dev.yaml

@@ -10,7 +10,7 @@ from tests.helpers import PROJECT_ROOT, load_workflow_yaml
 
 BLUEPRINT = PROJECT_ROOT / "docs/blueprints/dev-oidc-identity.yaml"
 ACCOUNT = "123456789012"
-ARN = f"arn:aws:sts::{ACCOUNT}:assumed-role/CloudOps-GitHubDeploy-dev/identity-42"
+ARN = f"arn:aws:sts::{ACCOUNT}:assumed-role/CloudOps-GitHubIdentity-dev/identity-42"
 SECRET = "${{ secrets.DEV_AWS_ACCOUNT_ID }}"
 BASH = shutil.which("bash")
 
@@ -35,7 +35,7 @@ class TestDevIdentity(unittest.TestCase):
             "github.repository == 'iDunklet/cloudops-platform' && "
             "github.ref == 'refs/heads/main' && github.run_attempt == '1'"
         ))
-        self.assertEqual(self.job["environment"], "dev")
+        self.assertEqual(self.job["environment"], "dev-identity")
         self.assertEqual(self.job["runs-on"], "ubuntu-latest")
         self.assertEqual(self.job["permissions"], {"id-token": "write"})
         for step in (self.validate, self.verify):
@@ -59,7 +59,7 @@ class TestDevIdentity(unittest.TestCase):
             "allowed-account-ids": SECRET,
             "mask-aws-account-id": "true",
             "unset-current-credentials": "true",
-            "role-to-assume": f"arn:aws:iam::{SECRET}:role/CloudOps-GitHubDeploy-dev",
+            "role-to-assume": f"arn:aws:iam::{SECRET}:role/CloudOps-GitHubIdentity-dev",
             "role-session-name": "identity-${{ github.run_id }}",
             "role-duration-seconds": "900",
         })
@@ -91,7 +91,8 @@ class TestDevIdentity(unittest.TestCase):
     def test_exact_identity_and_private_failures(self):
         for arn, status in (
             (ARN, "0"), ("", "0"), (ARN, "1"), (ARN.replace(ACCOUNT, "0" * 12), "0"),
-            (ARN.replace("Deploy", "Execute"), "0"), (ARN + "0", "0"),
+            (ARN.replace("Identity", "Execute"), "0"), (ARN + "0", "0"),
+            (ARN.replace("Identity", "Deploy"), "0"),
         ):
             with self.subTest(arn=arn, status=status):
                 result = self.run_step(self.verify, RESULT=arn, STATUS=status)

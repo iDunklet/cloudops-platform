@@ -16,7 +16,7 @@ python -m pip install -r requirements-dev.txt
 python -m scripts.check
 ```
 
-The check runner lints both CloudFormation templates, validates IAM JSON
+The check runner lints all three CloudFormation templates, validates IAM JSON
 policies and discovers tests recursively under `tests/`.
 
 For a focused test run:

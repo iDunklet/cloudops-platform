@@ -6,8 +6,8 @@ See the [current state](CURRENT_STATE.md) for evidence and the
 1. Review the [bootstrap service role](../aws-readiness.md), access to
    stack operations, and GitHub workflow and environment protections.
    Propose a least-privilege remediation with a recovery path.
-2. Consider activating the [dev OIDC identity check](../oidc-security-design.md#5-manual-dev-identity-diagnostic) only after review
-   and explicit authorization. Restrict the session and log no credentials
+2. Verify the immutable subject and isolated role for the [dev OIDC identity check](../oidc-security-design.md#5-manual-dev-identity-diagnostic) before activation.
+   Require review and explicit authorization. Restrict the session and log no credentials
    or account identifiers. Exclude change-set and application operations.
 3. **HUG-18** — resolve [post-inspection approval](../change-set-approval-gate.md),
    including reviewer independence, private inspection and binding to the

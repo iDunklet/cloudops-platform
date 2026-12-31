@@ -197,7 +197,7 @@ python -m scripts.check
 
 The command runs, in order:
 
-1. `cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml` — CloudFormation linting of the application and IAM bootstrap templates.
+1. `cfn-lint infrastructure/template.yaml infrastructure/bootstrap/iam-dev.yaml infrastructure/bootstrap/identity-dev.yaml` — CloudFormation linting of the application and IAM bootstrap templates.
 2. `python scripts/validate_iam.py` — IAM policy and trust-policy validation.
 3. `python -m unittest discover -s tests -t . -p "test_*.py" -v` — all Python unit and integration tests.
 

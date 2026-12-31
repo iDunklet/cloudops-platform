@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Isolated dev identity diagnostic using the existing GitHub OIDC provider
+
+Resources:
+  GitHubIdentityRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudOps-GitHubIdentity-dev
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": "repo:iDunklet@152725396/cloudops-platform@1469290612:environment:dev-identity"
+      # GetCallerIdentity works under explicit deny, even without a session policy.
+      Policies:
+        - PolicyName: DenyAllDiagnosticActions
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Deny
+                Action: "*"
+                Resource: "*"

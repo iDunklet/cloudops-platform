@@ -4,6 +4,11 @@ The owner reports a completed manual dev bootstrap. Review the
 [stack evidence and service role risk](../../docs/aws-readiness.md) before
 any changes. Do not recreate the stack.
 
+The separate [identity template](identity-dev.yaml) defines one proposed
+diagnostic role. It reuses the provider and requires its own stack.
+**Never replace the bootstrap stack template with the identity template.**
+See the [activation and rollback plan](../../docs/oidc-security-design.md#controlled-activation-and-rollback).
+
 `iam-dev.yaml` describes **four IAM resources**:
 
 1. `GitHubOIDCProvider`: GitHub Actions OIDC provider (`sts.amazonaws.com` audience).
@@ -80,7 +85,7 @@ review. Passing validation is not authorization to provision IAM resources.
 After installing `requirements-dev.txt`:
 
 ```powershell
-cfn-lint infrastructure/bootstrap/iam-dev.yaml
+cfn-lint infrastructure/bootstrap/iam-dev.yaml infrastructure/bootstrap/identity-dev.yaml
 $env:PYTHONPATH = "scripts"
 python -m unittest tests.iam.test_iam_bootstrap tests.iam.test_policy_parity tests.iam.test_dev_role_separation -v
 python scripts/validate_iam.py

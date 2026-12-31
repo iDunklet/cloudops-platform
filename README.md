@@ -8,7 +8,7 @@
 CloudOps Platform is an incremental AWS DevOps portfolio project that treats infrastructure, security policies, and release validation as code. The goal is to demonstrate practical engineering workflows—from pull-request checks and least-privilege policy design to controlled deployments and operational reliability.
 
 > [!IMPORTANT]
-> **Current status: validation and deployment simulation only.** GitHub Actions generates and validates deployment plans but **does not authenticate to AWS, deploy CloudFormation stacks, or create AWS resources**. AWS OIDC federation and real deployments are planned, not implemented.
+> **GitHub Actions remains simulation-only.** The owner reports a [manual dev IAM bootstrap](docs/aws-readiness.md). GitHub authentication to AWS and application deployment remain unverified.
 
 | Project detail | Value |
 | --- | --- |
@@ -19,7 +19,7 @@ CloudOps Platform is an incremental AWS DevOps portfolio project that treats inf
 | Infrastructure as Code | AWS CloudFormation |
 | CI/CD | GitHub Actions |
 | Validation | Python `unittest`, custom IAM checks, `cfn-lint` |
-| Deployment status | **Simulation only — no AWS resources created** |
+| Deployment status | **Manual dev IAM bootstrap reported · application deployment simulated** |
 
 ## Contents
 
@@ -84,7 +84,7 @@ flowchart TD
     CFN --> VERIFY[Deployment verification and rollback controls]
 ```
 
-The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. Development **preparer and executor role definitions exist as offline code**, with distinct OIDC environment trust policies and matching dev change-set name restrictions. They have not been provisioned; no live approval enforcement or AWS deployment is active. The GitHub approval environment is a job-control boundary, not a third infrastructure environment.
+The [inactive change-set pipeline blueprint](docs/change-set-pipeline.md) specifies the planned approval process. The dev preparer and executor have distinct environment trust policies. The live approval pipeline remains disabled. The GitHub approval environment is a job-control boundary, not a third infrastructure environment.
 
 See the [AWS readiness checklist](docs/aws-readiness.md) for the dated,
 sanitized preflight results and [ADR 0003](docs/adr/0003-solo-maintainer-dev-approval.md)
@@ -92,7 +92,7 @@ for the proposed dev-only solo-maintainer approval option. The original
 independent-review requirement remains in force pending explicit acceptance
 of the proposed exception. Neither document authorizes deployment.
 
-IAM permissions and OIDC trust policies are already maintained and tested **as repository files**. The corresponding AWS roles, identity provider, deployment integration, and infrastructure stacks have **not** been provisioned by this project.
+The [bootstrap record](docs/aws-readiness.md) distinguishes the three dev IAM roles and OIDC provider from the separate CloudFormation service role used to create them.
 
 ## What is implemented
 
@@ -128,7 +128,7 @@ IAM permissions and OIDC trust policies are already maintained and tested **as r
 | AWS CloudFormation | Declarative infrastructure definition |
 | Amazon DynamoDB | Planned infrastructure resource |
 | AWS IAM | Least-privilege deployment and execution role policy design |
-| GitHub OIDC | Planned temporary AWS credential federation |
+| GitHub OIDC | Dev trust configured according to the owner, workflow authentication untested |
 | GitHub Actions | Pull-request checks and manual deployment simulation |
 | GitHub Environments | `dev`/`prod` workflow environment selection |
 | Python | Plan generation, security checks, and automated tests |
@@ -280,10 +280,10 @@ python -m deployment.preview --environment dev
 
 The development IAM bootstrap template has offline
 [policy parity tests](tests/iam/test_policy_parity.py) to catch drift
-from the checked-in JSON policy documents. No IAM roles are active in AWS.
+from the checked-in JSON policy documents.
 
 
-Security controls are defined and tested before any real AWS access is introduced.
+Offline tests cannot verify effective AWS permissions.
 
 - **Least privilege:** CloudFormation and `iam:PassRole` permissions are restricted to expected operations and role resources.
 - **Environment separation:** Distinct `dev` and `prod` IAM policy definitions and OIDC trust policies.
@@ -414,7 +414,8 @@ This work is organized as incremental, reviewable issues in [Linear](https://lin
 ### Secure deployment automation
 
 - [x] Document cost-safe AWS OIDC bootstrap and dev deployment design (documentation only).
-- [ ] Complete AWS account/project setup and cost-control verification before provisioning.
+- [x] Record owner evidence of the manual dev IAM bootstrap.
+- [ ] Review bootstrap service-role permissions, GitHub protections and billing controls before live authentication.
 - [x] Document protected CloudFormation change-set preparation and post-inspection approval architecture ([blueprint](docs/change-set-pipeline.md)).
 - [ ] Resolve the dev-only solo-maintainer [approval design](docs/adr/0003-solo-maintainer-dev-approval.md), verify the actual gate and bind approval to the exact reviewed change set.
 - [ ] Implement protected CloudFormation deployment with real, reviewable change sets after AWS access and approval.
@@ -441,4 +442,4 @@ CloudOps Platform is built through small feature branches, meaningful commits, a
 **Status:** Active development · **AWS Region:** `eu-north-1` · **Deployment mode:** Simulation only
 
 > [!NOTE]
-> Live AWS deployment remains blocked pending the project/account setup, reviewed OIDC roles and billing safeguards. Do not mistake the checked-in IAM policy JSON or the preview artifact for active AWS permissions or provisioned infrastructure.
+> Application deployment remains blocked pending approval, permission, recovery and billing checks.

@@ -1,4 +1,8 @@
-# Development IAM bootstrap (design and validation only)
+# Development IAM bootstrap
+
+The owner reports a completed manual dev bootstrap. Review the
+[stack evidence and service role risk](../../docs/aws-readiness.md) before
+any changes. Do not recreate the stack.
 
 `iam-dev.yaml` describes **four IAM resources**:
 
@@ -55,10 +59,9 @@ to `*` to bypass a failing API call.
   `123456789012`, not a real AWS account ID.
 - IAM roles and OIDC identity providers are account-global. Check for an
   existing GitHub OIDC provider and role-name conflicts before provisioning.
-- The AWS Free Plan project / IAM advanced-feature restriction remains
-  unresolved. **Do not upgrade, activate paid features or provision anything**
-  until AWS Support and the billing administrator confirm a safe path.
-- Eventual bootstrap requires an authorized identity and
+- The owner could inspect IAM through CloudShell while the Roles page was
+  unavailable. No plan upgrade or feature activation is authorized.
+- Bootstrap requires an authorized identity and
   `CAPABILITY_NAMED_IAM`; the GitHub OIDC role cannot bootstrap itself.
 - A GitHub Environment's `sub` trust condition is **not** a branch restriction.
   Verify branch restrictions and independent approval controls before use.

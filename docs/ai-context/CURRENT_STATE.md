@@ -1,25 +1,19 @@
-# Current state — dated GitHub checkpoint
+# Current state — 2026-12-31
 
-**Verified:** 2026-12-13; `main` commit
-`9356c9a3d93d3ddd50988109f61773af665e0f48`.
-**Not live status.** Recheck GitHub and AWS evidence for the next task.
+Reviewed `main` at `a2c9c9c7548ffac8404d387d940c1f6c483ff23d`.
+Recheck GitHub and account evidence before acting.
 
-| Area | Evidence and status |
-| --- | --- |
-| [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44) | **Merged** — dev IAM preparer/executor definitions, offline only; latest PR CI completed successfully with 133 Python tests. |
-| [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45) | **Merged** — AI context and optional simulated LLM Council. |
-| [PR #46](https://github.com/iDunklet/cloudops-platform/pull/46) | **Merged** — synthetic review metadata consistency only; not AWS provenance or approval. |
-| Workflows | CloudFormation validation, IAM checks and simulation-only deploy preview; inactive change-set blueprint remains outside `.github/workflows/`. |
-| GitHub | Repository **public**; actual `dev-change-set-approval` reviewer, self-review and bypass settings **unverified**. |
-| AWS | No verified CloudFormation stack, IAM OIDC provisioning or live deployment. Support information about project closure does not confirm Free Plan reopening and rename eligibility. |
-
-## Blockers to activation
-
-- HUG-16: AWS Free Plan/reopening, costs, region and IAM availability.
-- HUG-18: independently enforced GitHub reviewers and exact **real AWS**
-  change-set provenance/approval binding; see [design](../change-set-approval-gate.md).
-- HUG-10: actual account IAM validation, explicit authorized deployment
-  change and rollback/cost controls.
-
-**Near term:** review HUG-18 approval design, then HUG-19 offline runbooks.
-A merge or green CI is not evidence that AWS was modified.
+- [PR #59](https://github.com/iDunklet/cloudops-platform/pull/59) merged.
+  Infrastructure and IAM checks passed on its PR head. Inventory previews
+  offline by default. Explicit discovery checks three roles, the provider
+  and the application stack. It does not check the bootstrap stack or table.
+- The owner reports [manual dev IAM bootstrap](../aws-readiness.md) in
+  `eu-north-1` and supplied role and provider readbacks. The separate
+  bootstrap service role has broad permissions and requires review.
+- GitHub Actions still simulates deployment. The GitHub-only diagnostic
+  has [limited approval evidence](../approval-evidence.md#observed-outcomes).
+  No live GitHub authentication, application deployment or recovery test
+  has been demonstrated.
+- [Independent approval](../change-set-approval-gate.md) remains unresolved.
+  The [solo-maintainer option](../adr/0003-solo-maintainer-dev-approval.md)
+  remains proposed. See the [roadmap](ROADMAP.md) before further work.

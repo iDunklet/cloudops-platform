@@ -1,14 +1,66 @@
-# AWS readiness — first real account session
+# AWS readiness and dev bootstrap
 
-**Status: preflight only; no CloudOps IAM bootstrap or application
-deployment authorized.** The project owner reports that AWS Support reopened
-the former learning project without a Paid Plan upgrade and confirmed that
-renaming is possible (2026-12-14). The owner subsequently reported renaming
-the project and performing legacy cleanup and read-only checks. This is
-owner-reported evidence, not an independent inspection of the account,
-its billing or its resources.
+## Dev bootstrap evidence — 2026-12-31
+
+**Manual IAM bootstrap complete according to the owner. Further live changes
+remain NO-GO.** The owner supplied CloudFormation screenshots and read-only
+AWS CLI results from CloudShell. No independent account inspection or
+comparison of the uploaded template digest with Git was performed.
+
+Before bootstrap, the owner reported a Free Plan account, a budget with
+verified email, five absent inventory targets and no DynamoDB tables in
+the target region. Budget alerts do not cap spending. The earlier 25 allowed
+simulations covered selected caller operations (section 5), not the new roles.
+
+On December 30 the owner created `CloudOps-IAM-Bootstrap-dev` through the
+CloudFormation console in `eu-north-1`. The stack reached `CREATE_COMPLETE`
+with the four resources below. The visible policy fields match the
+[dev template](../infrastructure/bootstrap/iam-dev.yaml). Each role listed
+one inline policy and no attached managed policies.
+
+| Resource | Observed configuration |
+| --- | --- |
+| `token.actions.githubusercontent.com` | Sole audience `sts.amazonaws.com` |
+| `CloudOps-GitHubDeploy-dev` | GitHub environment `dev`. `CloudOpsDevChangeSetPreparation` allows inspection and creation of change sets on `CloudOps-dev`. Creation requires `cloudops-dev-*` and the designated execution role. Only `CloudOps-CfnExecution-dev` can be passed to CloudFormation. |
+| `CloudOps-GitHubExecute-dev` | GitHub environment `dev-change-set-approval`. `CloudOpsDevChangeSetExecution` allows inspection on `CloudOps-dev` and execution limited to `cloudops-dev-*`. A name prefix cannot identify an approved change set. |
+| `CloudOps-CfnExecution-dev` | Trusts `cloudformation.amazonaws.com`. `CloudOpsDevDynamoDB` allows CreateTable, DescribeTable, UpdateTable and DeleteTable only on `CloudOpsTasks-dev` in `eu-north-1`. |
+
+Both GitHub roles require the provider above, the STS audience and an exact
+subject of the form `repo:iDunklet/cloudops-platform:environment:<environment>`.
+The trust configuration exists even while workflows remain offline. No
+successful GitHub role assumption, application stack or table is evidenced.
+
+After bootstrap, expect the three roles and provider to be present and
+`CloudOps-dev` absent if nothing else changed. A conclusive discovery would
+then exit 1 (section 3). Verify ownership against stack resources. Do not
+repeat bootstrap or delete resources to obtain a zero exit code.
+
+### Bootstrap service role risk
+
+Stack info identifies **a separate service role**,
+`CloudFormationRoleManager-eu-north-1-stack`. The owner confirmed
+`IAMFullAccess` and `PowerUserAccess` on this role. It operates the bootstrap
+stack and is outside the four template resources. As explained in
+[AWS service role guidance](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-servicerole.html),
+users who can operate this stack can leverage its role without passing it
+again. Review stack operators, update permissions and shared dependencies.
+Plan a least-privilege replacement with rollback and recovery access before
+changing anything. Do not delete the role or detach policies during discovery.
+
+### Next decision
+
+Review the service role and GitHub workflow, branch and environment protections
+before considering a separately authorized, manual identity-only OIDC test.
+Limit credentials for the test itself. A workflow that only prints identity
+could still obtain write permissions from the preparer role. Keep change-set
+creation and execution disabled pending private inspection, enforceable
+approval bound to the exact change set, cost and recovery checks and explicit
+authorization. See the [approval design](change-set-approval-gate.md).
 
 ## 1. Account and cost checks
+
+The owner reported project reopening without a Paid Plan upgrade on
+2026-12-14 and subsequent renaming and legacy cleanup.
 
 Before any infrastructure change, an authorized account owner must verify:
 
@@ -47,7 +99,7 @@ policies or the existing GitHub OIDC provider indiscriminately.
 
 ## 3. Compare the repository with AWS
 
-The following are **expected definitions, not verified deployed resources**.
+Compare these expected names with the dated evidence above.
 See [bootstrap](../infrastructure/bootstrap/README.md) and
 [template](../infrastructure/template.yaml).
 
@@ -139,7 +191,7 @@ No result authorizes deployment. Billing, inventory, GitHub review and actual
 role assumption remain separate checks. Run the [offline tests](../tests/tooling/test_preflight.py)
 with `python -m unittest tests.tooling.test_preflight`.
 
-## 5. GO / NO-GO record — checkpoint 2026-12-28
+## 5. Historical pre-bootstrap GO / NO-GO record — checkpoint 2026-12-28
 
 Record only sanitized results here. Do not publish actual AWS account IDs,
 credit balances, expiry dates, raw inventory or support correspondence.
@@ -178,7 +230,7 @@ rollback permission inventory, not evidence that the planned roles exist,
 and not proof of Free Plan eligibility, OIDC trust, or successful creation.
 The simulation calls neither create nor delete the resources tested.
 
-**Decision: NO-GO for live activation.** Complete inventory/cost checks,
+**Decision on December 28: NO-GO for live activation.** Complete inventory/cost checks,
 confirm actual account eligibility and dependent permissions, and resolve the
 approval policy and exact-change-set evidence blockers. Only then propose a
 separately reviewed, explicitly authorized dev bootstrap change. Live

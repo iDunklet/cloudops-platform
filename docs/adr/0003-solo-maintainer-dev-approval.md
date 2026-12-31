@@ -21,8 +21,8 @@ configuration inspection or an execution test.
 
 The active `protect-main` ruleset was inspected on 2026-12-16: it requires
 pull requests and the `validate` and `validate-iam` checks, but requires
-zero approving PR reviews. It is not a two-person control. The AWS bootstrap
-and deployment remain unprovisioned; see the [readiness checklist](../aws-readiness.md).
+zero approving PR reviews. It is not a two-person control. At proposal time the AWS bootstrap
+and deployment were unprovisioned. See the [later bootstrap evidence](../aws-readiness.md).
 
 ## Options and trade-offs
 

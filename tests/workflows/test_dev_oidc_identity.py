@@ -1,4 +1,4 @@
-"""Exercise the inactive diagnostic without GitHub credentials or AWS access."""
+"""Exercise the manual diagnostic without GitHub credentials or AWS access."""
 
 import json
 import shutil
@@ -8,7 +8,7 @@ import unittest
 from tests.helpers import PROJECT_ROOT, load_workflow_yaml
 
 
-BLUEPRINT = PROJECT_ROOT / "docs/blueprints/dev-oidc-identity.yaml"
+WORKFLOW = PROJECT_ROOT / ".github/workflows/dev-oidc-identity.yaml"
 ACCOUNT = "123456789012"
 ARN = f"arn:aws:sts::{ACCOUNT}:assumed-role/CloudOps-GitHubIdentity-dev/identity-42"
 SECRET = "${{ secrets.DEV_AWS_ACCOUNT_ID }}"
@@ -18,12 +18,12 @@ BASH = shutil.which("bash")
 class TestDevIdentity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.workflow = load_workflow_yaml(BLUEPRINT)
+        cls.workflow = load_workflow_yaml(WORKFLOW)
         cls.job = cls.workflow["jobs"]["identity"]
         cls.validate, cls.auth, cls.verify = cls.job["steps"]
 
     def test_isolated_manual_job(self):
-        self.assertFalse((PROJECT_ROOT / ".github/workflows" / BLUEPRINT.name).exists())
+        self.assertFalse((PROJECT_ROOT / "docs/blueprints" / WORKFLOW.name).exists())
         self.assertEqual(set(self.workflow), {"name", "on", "permissions", "jobs"})
         self.assertEqual(self.workflow["on"], {"workflow_dispatch": ""})
         self.assertEqual(self.workflow["permissions"], {})
@@ -36,12 +36,30 @@ class TestDevIdentity(unittest.TestCase):
             "github.ref == 'refs/heads/main' && github.run_attempt == '1'"
         ))
         self.assertEqual(self.job["environment"], "dev-identity")
+        self.assertEqual(self.job["timeout-minutes"], "5")
         self.assertEqual(self.job["runs-on"], "ubuntu-latest")
         self.assertEqual(self.job["permissions"], {"id-token": "write"})
         for step in (self.validate, self.verify):
             self.assertEqual(set(step), {"name", "shell", "env", "run"})
             self.assertEqual(step["shell"], "bash")
             self.assertEqual(step["env"], {"ACCOUNT": SECRET})
+
+    def test_only_reviewed_shell_commands_run_with_token_access(self):
+        self.assertEqual(self.validate["run"], """\
+[[ "$ACCOUNT" =~ ^[0-9]{12}$ ]] || {
+  echo "Invalid dev account configuration."
+  exit 1
+}
+""")
+        self.assertEqual(self.verify["run"], """\
+expected="arn:aws:sts::${ACCOUNT}:assumed-role/CloudOps-GitHubIdentity-dev/identity-${GITHUB_RUN_ID}"
+if ! actual=$(aws sts get-caller-identity --query Arn --output text --no-cli-pager 2>/dev/null) ||
+   [[ "$actual" != "$expected" ]]; then
+  echo "Dev identity verification failed."
+  exit 1
+fi
+echo "Dev identity verified."
+""")
 
     def test_restricted_session(self):
         self.assertEqual(set(self.auth), {"name", "uses", "with"})

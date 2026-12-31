@@ -1,4 +1,3 @@
-# Inactive. Registration requires a separately reviewed activation change.
 name: Verify dev AWS identity
 
 on:

@@ -2,14 +2,14 @@
 
 ## 1. Purpose
 
-We plan to use OpenID Connect (OIDC) to improve the security of our CI/CD pipelines. Instead of storing permanent AWS access keys in GitHub, workflows can request temporary AWS credentials. This reduces the risks associated with long-lived credentials.
+The identity workflow uses OpenID Connect (OIDC) to improve the security of our CI/CD pipelines. Instead of storing permanent AWS access keys in GitHub, workflows can request temporary AWS credentials. This reduces the risks associated with long-lived credentials.
 
 ## 2. Trust Policy
 
 The production IAM trust policy fixture is restricted to the `iDunklet/cloudops-platform` repository and the `prod` GitHub Environment.
 
 The [dev bootstrap record](aws-readiness.md) describes the separate preparer
-and executor roles. The proposed diagnostic uses a separate
+and executor roles. The diagnostic uses a separate
 [identity role](../infrastructure/bootstrap/identity-dev.yaml) and the
 `dev-identity` environment. No deployment role is needed for this check.
 
@@ -27,11 +27,11 @@ We must also protect our branches, review workflow changes, configure environmen
 
 ## 5. Manual dev identity diagnostic
 
-The [workflow](blueprints/dev-oidc-identity.yaml) lives outside
-`.github/workflows/`. GitHub cannot dispatch it here. The existing deployment
-simulation and registered workflow permission checks remain unchanged.
+The [workflow](../.github/workflows/dev-oidc-identity.yaml) is the only
+job allowed to request an OIDC token. Pushes and pull requests run offline
+validation. Merging enables manual dispatch without triggering a run.
 
-The proposed job runs only on the first attempt of a manual dispatch from
+The job runs only on the first attempt of a manual dispatch from
 this repository's `main` branch. It checks a 12-digit environment secret
 `DEV_AWS_ACCOUNT_ID` before using it to construct the identity role ARN.
 It requests a 15-minute session with an explicit deny on all actions.
@@ -55,7 +55,11 @@ owner and repository IDs give this expected
 
 `repo:iDunklet@152725396/cloudops-platform@1469290612:environment:dev-identity`
 
-The actual subject and any custom settings remain unverified. The trust
+The owner's GitHub settings show this immutable prefix and the default
+template. CloudShell readbacks show the expected trust, one deny-all
+inline policy and no attached managed policies on the diagnostic role.
+The owner reported `CREATE_COMPLETE` for `CloudOps-Identity-dev`. A live
+token exchange remains unverified. The trust
 policy requires an exact match and the `sts.amazonaws.com` audience.
 The subject identifies an environment. It does not enforce the branch
 or workflow file. Protect the environment and review every job that can
@@ -65,28 +69,27 @@ add wildcards or accept both formats to work around an assumption failure.
 
 ### Controlled activation and rollback
 
-1. Before provisioning, verify OIDC settings and the expected subject,
-   review [stack access and recovery](aws-readiness.md), billing and
-   [approval policy](adr/0003-solo-maintainer-dev-approval.md). Confirm the
-   existing provider and check for a role-name collision separately.
-   The original five-target inventory does not include this role.
-2. With separate authorization, use a dedicated stack in `eu-north-1` for
-   the identity template. Never use it to update the existing bootstrap
-   stack. Inspect the proposed change set for exactly one role addition,
-   verify least-privilege stack operations and inspect trust and deny after
-   creation. Stop on any discrepancy.
-3. Before registering the workflow, separately authorize and protect
-   `dev-identity` for the `main` branch only, exclude tags, enforce review
-   and disable bypass. Configure only the expected account ID as the
-   environment secret above. Review the pinned action and log masking.
-4. Require separate approval to register and dispatch the diagnostic.
-   Limit any future workflow test exception to this exact job. Verify the
-   reviewed commit and use a fresh dispatch. Stop on any error. Never
-   print tokens, raw identity responses or account identifiers.
-5. On unexpected access, disable the diagnostic and investigate issued
-   sessions. Remove only the dedicated stack after checking dependencies
-   and obtaining approval. Preserve the shared provider and deployment
-   roles. Reverting the inactive files alone has no AWS effect.
+1. Before merging, confirm the repository's `dev-identity` environment
+   permits only the `main` branch, excludes tags, requires review and
+   disables administrator bypass. Verify the environment secret above,
+   [stack access and recovery](aws-readiness.md) and billing safeguards.
+   These settings are external to YAML. Self-review provides no independent
+   approval. Record any diagnostic-only exception explicitly. The
+   [deployment approval proposal](adr/0003-solo-maintainer-dev-approval.md)
+   remains unresolved.
+2. After separate authorization, check the reviewed main commit and its
+   CI results. Select **Actions → Verify dev AWS identity → Run workflow**
+   on `main`. Inspect the commit and environment before approving.
+   Stop if the review gate is missing. Never print tokens, raw identity
+   responses or account identifiers.
+3. Require a successful **Check exact assumed identity** step with
+   `Dev identity verified.`. A skipped job or a green validation workflow
+   proves nothing about AWS access. Investigate failures privately and
+   use a fresh authorized dispatch after correction. Do not broaden trust.
+4. To stop new runs, disable the diagnostic and cancel outstanding runs.
+   Review issued sessions if exposure is suspected. Revert registration
+   through a PR. This leaves AWS unchanged. Keep the dedicated identity
+   stack separate from the existing bootstrap and shared provider.
 
 Run `python -m unittest tests.iam.test_identity_role tests.workflows.test_dev_oidc_identity -v`
 offline. Linux tests stub STS. They do not execute the external action,

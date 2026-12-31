@@ -1,0 +1,56 @@
+# Inactive. Registration requires a separately reviewed activation change.
+name: Verify dev AWS identity
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  identity:
+    if: >-
+      github.repository == 'iDunklet/cloudops-platform' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dev
+    permissions:
+      id-token: write
+    steps:
+      - name: Validate expected account
+        shell: bash
+        env:
+          ACCOUNT: ${{ secrets.DEV_AWS_ACCOUNT_ID }}
+        run: |
+          [[ "$ACCOUNT" =~ ^[0-9]{12}$ ]] || {
+            echo "Invalid dev account configuration."
+            exit 1
+          }
+
+      - name: Request restricted dev credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: eu-north-1
+          audience: sts.amazonaws.com
+          allowed-account-ids: ${{ secrets.DEV_AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          role-to-assume: arn:aws:iam::${{ secrets.DEV_AWS_ACCOUNT_ID }}:role/CloudOps-GitHubDeploy-dev
+          role-session-name: identity-${{ github.run_id }}
+          role-duration-seconds: 900
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Effect":"Deny","Action":"*","Resource":"*"}]}
+
+      - name: Check exact assumed identity
+        shell: bash
+        env:
+          ACCOUNT: ${{ secrets.DEV_AWS_ACCOUNT_ID }}
+        run: |
+          expected="arn:aws:sts::${ACCOUNT}:assumed-role/CloudOps-GitHubDeploy-dev/identity-${GITHUB_RUN_ID}"
+          if ! actual=$(aws sts get-caller-identity --query Arn --output text --no-cli-pager 2>/dev/null) ||
+             [[ "$actual" != "$expected" ]]; then
+            echo "Dev identity verification failed."
+            exit 1
+          fi
+          echo "Dev identity verified."

@@ -1,34 +1,19 @@
-# Near-term priorities — checkpoint 2026-12-13
+# Near-term priorities — 2026-12-31
 
-The [root README roadmap](../../README.md#roadmap) is the canonical
-**long-term** roadmap. Verify PRs, Linear status and actual CI again before
-using this dated checkpoint.
+See the [current state](CURRENT_STATE.md) for evidence and the
+[root roadmap](../../README.md#roadmap) for long-term goals.
 
-## Merged code and documentation
-
-- [PR #44](https://github.com/iDunklet/cloudops-platform/pull/44)
-  **merged**: dev preparer/executor IAM roles defined offline; no AWS
-  provisioning.
-- [PR #45](https://github.com/iDunklet/cloudops-platform/pull/45)
-  **merged**: versioned AI project context and simulated council.
-- [PR #46](https://github.com/iDunklet/cloudops-platform/pull/46)
-  **merged**: synthetic offline change-set review contract. It does not
-  provide AWS provenance, a genuine approval or deployment.
-
-## Next review gates
-
-1. **HUG-18** — review the [independent post-inspection approval design](../change-set-approval-gate.md),
-   with actual GitHub environment settings **unverified**. This is design,
-   not activation.
-2. **HUG-19** — write a cost-conscious [offline incident and cleanup runbook](https://linear.app/hugopalacin/issue/HUG-19)
-   including DynamoDB `Retain` risks.
-3. **HUG-16** — AWS Support must clarify project reopening, ability to
-   retain the Free Plan, naming and charges before any cloud changes.
-4. **HUG-10** — only after AWS account readiness, billing safeguards,
-   independent approval, IAM validation and **explicit authorization**,
-   prepare a separate, dev-only activation PR.
-5. After real deployment is verified, build CloudWatch observability,
-   recovery exercises and portfolio evidence; defer read-only AI operations
-   tooling until the operational foundation exists.
-
-**No green CI result is proof of deployment or authorization.**
+1. Review the [bootstrap service role](../aws-readiness.md), access to
+   stack operations, and GitHub workflow and environment protections.
+   Propose a least-privilege remediation with a recovery path.
+2. Consider a separate, manual dev OIDC identity check only after review
+   and explicit authorization. Restrict the session and log no credentials
+   or account identifiers. Exclude change-set and application operations.
+3. **HUG-18** — resolve [post-inspection approval](../change-set-approval-gate.md),
+   including reviewer independence, private inspection and binding to the
+   exact AWS change set. Authentication alone cannot satisfy this gate.
+4. **HUG-19** — review [runbooks PR #48](https://github.com/iDunklet/cloudops-platform/pull/48)
+   separately, including DynamoDB retention and recovery risks.
+5. **HUG-16 / HUG-10** — recheck account eligibility, costs, dependent
+   permissions and recovery before any application changes. Require separate
+   authorization for preparation and execution. Keep production out of scope.

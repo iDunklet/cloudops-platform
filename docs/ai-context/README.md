@@ -12,7 +12,7 @@ This directory stores portable **engineering context**, not automatic or guarant
 6. [LLM Council](LLM_COUNCIL.md) — optional structured multi-perspective review.
 7. [Architecture decisions](../adr/README.md) — reasons for consequential design choices.
 
-For the first real AWS session, also read the current dated
+Before further AWS work, also read the current dated
 [AWS readiness checklist](../aws-readiness.md) and proposed
 [solo-maintainer approval ADR](../adr/0003-solo-maintainer-dev-approval.md).
 These supplement the historical snapshots; neither proves live deployment

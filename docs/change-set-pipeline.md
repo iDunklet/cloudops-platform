@@ -33,14 +33,14 @@ is required before any AWS API integration.
 
 1. **Prepare** — manually triggered on reviewed `main` for `dev` only.
    Authenticate through GitHub OIDC with the `dev` subject, using the
-   account's **as-code** preparer role `CloudOps-GitHubDeploy-dev` (not
-   provisioned). The offline IAM policies restrict its CloudFormation actions
+   [dev preparer role](aws-readiness.md) `CloudOps-GitHubDeploy-dev`.
+   The IAM policies restrict its CloudFormation actions
    to preparing and inspecting change sets for `CloudOps-dev`, with a
    specific CloudFormation execution-role ARN, a `cloudops-dev-*` change-set
    naming condition, and scoped `iam:PassRole`.
    They do not grant direct `CreateStack`, `UpdateStack` or
    `ExecuteChangeSet`. This policy still needs live IAM authorization checks
-   before provisioning.
+   before workflow activation.
 2. **Inspect** — use `DescribeChangeSet` and pagination (and relevant
    CloudFormation read APIs) to capture the complete proposed resource actions,
    replacement risks, stack/change-set ARN, account, region, originating commit
@@ -59,8 +59,8 @@ is required before any AWS API integration.
    must remain disabled until an enforceable review mechanism is verified.
 4. **Execute** — a separate role, with trust restricted to
    `repo:iDunklet/cloudops-platform:environment:dev-change-set-approval`,
-   is defined in `iam-dev.yaml` as `CloudOps-GitHubExecute-dev` but
-   **has not been provisioned**. Its IAM condition limits execution to
+   is defined in `iam-dev.yaml` as `CloudOps-GitHubExecute-dev`.
+   Its IAM condition limits execution to
    `cloudops-dev-*` change sets on `CloudOps-dev`, **not** to the exact
    reviewed change set. The execution job must check AWS account, region,
    exact change-set ARN, stack, change-set status and template/commit provenance **again**,

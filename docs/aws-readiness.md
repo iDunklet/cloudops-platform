@@ -27,7 +27,7 @@ one inline policy and no attached managed policies.
 
 Both GitHub roles require the provider above, the STS audience and an exact
 subject of the form `repo:iDunklet/cloudops-platform:environment:<environment>`.
-The trust configuration exists even while workflows remain offline. No
+See the separate [manual identity check](oidc-security-design.md) for diagnostic access. No
 successful GitHub role assumption, application stack or table is evidenced.
 
 After bootstrap, expect the three roles and provider to be present and

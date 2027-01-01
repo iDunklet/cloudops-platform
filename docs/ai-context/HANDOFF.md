@@ -15,7 +15,8 @@ No application deployment or live workflow authentication was verified.
 
 Review the broad bootstrap service role separately from the table-scoped
 application role. Follow the [roadmap](ROADMAP.md) for authentication
-and approval gates. Keep workflows offline pending separate authorization.
+and approval gates. Verify the [identity gate](../oidc-security-design.md#controlled-activation-and-rollback)
+before merge. Obtain separate authorization before dispatch.
 
 Reconcile this checkpoint with [PR #48](https://github.com/iDunklet/cloudops-platform/pull/48)
 if the runbooks merge later. Keep account identifiers, credentials and

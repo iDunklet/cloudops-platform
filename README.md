@@ -8,7 +8,7 @@
 CloudOps Platform is an incremental AWS DevOps portfolio project that treats infrastructure, security policies, and release validation as code. The goal is to demonstrate practical engineering workflows—from pull-request checks and least-privilege policy design to controlled deployments and operational reliability.
 
 > [!IMPORTANT]
-> **GitHub Actions remains simulation-only.** The owner reports a [manual dev IAM bootstrap](docs/aws-readiness.md). GitHub authentication to AWS and application deployment remain unverified.
+> **Deployment remains simulation-only.** A separate [manual identity check](docs/oidc-security-design.md#5-manual-dev-identity-diagnostic) can authenticate to AWS. The owner reports a [manual dev IAM bootstrap](docs/aws-readiness.md). GitHub authentication to AWS and application deployment remain unverified.
 
 | Project detail | Value |
 | --- | --- |
@@ -210,8 +210,9 @@ It prints a summary and returns a nonzero exit code if any check fails. The chec
 | [Validate Infrastructure](.github/workflows/validate-infrastructure.yaml) | Push and pull request targeting `main` | Lint the CloudFormation template |
 | [Validate IAM Policies](.github/workflows/validate-iam.yaml) | Push and pull request targeting `main` | Validate IAM policies and run Python tests |
 | [Deploy Infrastructure](.github/workflows/deploy-infrastructure.yaml) | Manual `workflow_dispatch` | **Simulate** a deployment; publish a validated JSON plan for either environment and an additional offline preview for `dev` |
+| [Verify dev AWS identity](.github/workflows/dev-oidc-identity.yaml) | Manual, first attempt on `main` | Request a restricted AWS session and verify its identity |
 
-All three workflows install the same pinned packages from `requirements-dev.txt`. They run on GitHub-hosted Ubuntu runners using Python 3.13. Workflow permissions are scoped to `contents: read`; jobs also have timeout and concurrency settings.
+Validation and simulation use Python 3.13 and pinned packages. Only the identity job requests `id-token: write`. It performs no checkout and requires a separately authorized dispatch through the protected `dev-identity` environment.
 
 > [!NOTE]
 > The workflow named **Deploy Infrastructure** currently performs a **deployment preview/simulation**, not a real AWS deployment.
@@ -288,7 +289,7 @@ Offline tests cannot verify effective AWS permissions.
 - **Least privilege:** CloudFormation and `iam:PassRole` permissions are restricted to expected operations and role resources.
 - **Environment separation:** Distinct `dev` and `prod` IAM policy definitions and OIDC trust policies.
 - **Separation of duties:** Dev change-set preparation, post-review execution and CloudFormation service permissions have distinct role definitions. Approval enforcement is **not** implemented yet.
-- **Temporary credentials (planned):** GitHub OIDC is intended to replace long-lived AWS access keys when AWS deployment integration is implemented.
+- **Temporary credentials** — The diagnostic requests a 15-minute OIDC session for the deny-all identity role.
 - **Defense in depth:** Repository checks, unit tests, trust-policy validation, and review processes complement each other.
 
 ### Automated IAM security rules

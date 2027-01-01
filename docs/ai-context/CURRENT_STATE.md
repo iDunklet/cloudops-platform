@@ -1,6 +1,6 @@
 # Current state — 2026-12-31
 
-Reviewed `main` at `a2c9c9c7548ffac8404d387d940c1f6c483ff23d`.
+Reviewed `main` at `3bb57fb96c6abf9649f1c760596476125cb48c4e`.
 Recheck GitHub and account evidence before acting.
 
 - [PR #59](https://github.com/iDunklet/cloudops-platform/pull/59) merged.
@@ -10,6 +10,10 @@ Recheck GitHub and account evidence before acting.
 - The owner reports [manual dev IAM bootstrap](../aws-readiness.md) in
   `eu-north-1` and supplied role and provider readbacks. The separate
   bootstrap service role has broad permissions and requires review.
+- [PR #62](https://github.com/iDunklet/cloudops-platform/pull/62) merged.
+  Both main checks passed. The owner supplied diagnostic stack and role
+  evidence. The [manual identity job](../oidc-security-design.md) is the
+  sole OIDC exception. Environment enforcement still needs verification.
 - GitHub Actions still simulates deployment. The GitHub-only diagnostic
   has [limited approval evidence](../approval-evidence.md#observed-outcomes).
   No live GitHub authentication, application deployment or recovery test
